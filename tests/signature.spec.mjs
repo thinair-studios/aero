@@ -106,13 +106,13 @@ test("rebuild: Aero.rebuild collapses, swaps the content at the collapsed moment
   const got = await page.evaluate(async () => {
     const el = document.getElementById("rebuild");
     let atUpdate = null, calls = 0;
-    const done = await Aero.rebuild(el, () => { calls++; el.textContent = "2"; atUpdate = { opacity: +getComputedStyle(el).opacity, t: parseFloat(getComputedStyle(el).getPropertyValue("--aero-extrude-t")) }; });
+    const done = await Aero.rebuild(el, () => { calls++; el.textContent = "2"; atUpdate = { at: el.getAnimations().find((a) => /^aero-rebuild/.test(a.animationName)).currentTime / 500 }; });
     return { same: done === el, calls, atUpdate, text: el.textContent, opacity: +getComputedStyle(el).opacity, t: getComputedStyle(el).getPropertyValue("--aero-extrude-t") };
   });
   expect(got.same).toBe(true);
   expect(got.calls).toBe(1);
-  expect(got.atUpdate.opacity).toBeLessThan(0.5); // a slow frame may land a little past the collapsed moment
-  expect(got.atUpdate.t).toBeLessThan(2);
+  expect(got.atUpdate.at).toBeGreaterThanOrEqual(0.4); // at the collapsed moment, with room for a slow frame
+  expect(got.atUpdate.at).toBeLessThan(0.9);
   expect(got).toMatchObject({ text: "2", opacity: 1, t: "4px" });
 });
 
