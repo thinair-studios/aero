@@ -51,6 +51,13 @@
   transition: none !important;
   translate: none !important;
  }
+ /* Lift keeps its shadow, with no movement and no transition. */
+ .aero-reduce-motion .aero-lift {
+  transition: none !important;
+  translate: none !important;
+  scale: none !important;
+  will-change: auto !important;
+ }
  /* Signature: lines appear at once, loops stop, big movements become plain fades. */
  .aero-reduce-motion :is(.aero-draw-outline, .aero-extrude, .aero-assemble) {
   transition: none !important;

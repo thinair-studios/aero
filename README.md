@@ -154,6 +154,17 @@ await Aero.rebuild(chip, () => { chip.textContent = "Load 2"; });
 
 Under `aero-reduce-motion`, lines appear at once, `aero-trace` stops, and condense, mark, assemble and rebuild become plain fades.
 
+## Lift
+
+`aero-lift` is a hover for rows and tiles: on hover or keyboard focus (also when focus is on something inside it) the element rises 2px and scales up a hair, with a soft layered shadow that reads as height, and the element is raised above its neighbours so the shadow shows. Only `translate`, `scale` and `box-shadow` change, so layout never moves; the rise is whole pixels and the scale tiny, so text stays crisp. Use it on table-like rows (divs or grid rows; shadows on a real `<tr>` vary between browsers) and on tile grids.
+
+```html
+<div class="aero-lift">Row</div>
+<a class="aero-lift" href="…">Tile</a>
+```
+
+Settings: `--aero-lift-distance` (2px), `--aero-lift-scale` (1.008), `--aero-lift-shadow` (a three-layer shadow), `--aero-lift-duration` (160ms in, 1.4 times that out), `--aero-lift-easing`. Under `aero-reduce-motion` it is an instant state: the shadow shows, nothing moves.
+
 ## Disclosure
 
 ```html

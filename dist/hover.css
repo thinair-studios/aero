@@ -114,4 +114,30 @@
 }
 .aero-hover-group:is(:hover, :focus-visible) .aero-hover-reveal, .ae-hover-group:is(:hover, :focus-visible) .ae-hover-reveal { scale: 1; }
 @media (hover: none) { .aero-hover-group:hover:not(:focus-visible) .aero-hover-reveal, .ae-hover-group:hover:not(:focus-visible) .ae-hover-reveal { scale: 0; } }
+.aero-lift, .ae-lift {
+ transition:
+  translate calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  scale calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  box-shadow calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  var(--aero-hover-also, --aero-hover-none 0s);
+}
+.aero-lift:is(:hover, :focus-visible, :has(:focus-visible)), .ae-lift:is(:hover, :focus-visible, :has(:focus-visible)) {
+ position: relative;
+ z-index: 1;
+ translate: 0 calc(var(--aero-lift-distance, 2px) * -1);
+ scale: var(--aero-lift-scale, 1.008);
+ box-shadow: var(--aero-lift-shadow, 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 8px rgb(0 0 0 / 0.07), 0 12px 24px rgb(0 0 0 / 0.07));
+ will-change: translate, scale;
+ transition-duration: var(--aero-lift-duration, 160ms);
+ transition-timing-function: var(--aero-lift-easing-in, cubic-bezier(0.2, 0, 0, 1));
+}
+@media (hover: none) {
+ .aero-lift:hover:not(:focus-visible, :has(:focus-visible)), .ae-lift:hover:not(:focus-visible, :has(:focus-visible)) {
+  position: static;
+  translate: none;
+  scale: none;
+  box-shadow: none;
+  will-change: auto;
+ }
+}
 }

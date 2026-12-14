@@ -189,3 +189,36 @@ test("when the OS setting changes at runtime, aero.js follows", async ({ page })
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator("#count")).toHaveText("€1,250+");
 });
+
+test("lift: rises and scales a little with a shadow on hover and focus, without moving anything else", async ({ page }) => {
+  await page.goto(P);
+  const box = (id) => page.evaluate((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [r.top + scrollY, r.left, r.height]; }, id);
+  const next = await box("lift-next");
+  expect(await prop(page, "lift", "boxShadow")).toBe("none");
+  await page.hover("#lift");
+  await expect.poll(() => prop(page, "lift", "translate")).toBe("0px -2px");
+  expect(await prop(page, "lift", "scale")).toBe("1.008");
+  expect(await prop(page, "lift", "boxShadow")).toContain("rgba(0, 0, 0, 0.07)");
+  expect(await box("lift-next")).toEqual(next); // neighbours stay put
+  expect(await prop(page, "lift", "zIndex")).toBe("1");
+  await page.mouse.move(600, 600);
+  await expect.poll(() => prop(page, "lift", "translate")).toBe("none");
+  // keyboard focus lifts it too, and the settings are tunable
+  await page.evaluate(() => { const el = document.getElementById("lift"); el.tabIndex = 0; el.style.setProperty("--aero-lift-distance", "4px"); el.style.setProperty("--aero-lift-scale", "1.01"); el.style.setProperty("--aero-lift-shadow", "0 2px 3px rgb(1 2 3)"); });
+  await page.keyboard.press("Tab"); // #echo, the first thing that takes focus
+  await page.locator("#lift").focus();
+  await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab"); // back onto it by keyboard
+  await expect.poll(() => prop(page, "lift", "translate")).toBe("0px -4px");
+  expect(await prop(page, "lift", "scale")).toBe("1.01");
+  expect(await prop(page, "lift", "boxShadow")).toContain("rgb(1, 2, 3)");
+});
+
+test("lift under reduced motion (opt-in): no movement, the shadow stays", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(P + "?reduce");
+  await page.hover("#lift");
+  await expect.poll(() => prop(page, "lift", "boxShadow")).not.toBe("none");
+  expect(await prop(page, "lift", "translate")).toBe("none");
+  expect(await prop(page, "lift", "scale")).toBe("none");
+  expect(await prop(page, "lift", "transitionDuration")).toBe("0s");
+});

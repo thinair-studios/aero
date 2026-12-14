@@ -112,6 +112,9 @@ footer a { margin-right: 16px; }
 .sig .plate { display: inline-flex; align-items: center; justify-content: center; min-width: 110px; height: 38px; padding: 0 14px; font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--surface); border-radius: 6px; cursor: pointer; --aero-line-color: var(--accent); }
 .sig .plate.flat { border: 1px solid var(--line); }
 .sig .plate.edged { --aero-extrude-edge: var(--accent); --aero-extrude-color: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.lift-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--surface); border-radius: 6px; }
+.lift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+.lift-tile { display: grid; place-items: center; height: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
 </style>
 </head>
 <body>
@@ -533,6 +536,21 @@ Aero.leave(el, { remove: true });  // plays the exit, then removes it</code></pr
       <div class="tile"><h3>aero-assemble</h3><div class="stage"><div class="plate edged aero-assemble sig-replay" id="sig-assemble" style="cursor: default">Panel</div></div><p>A panel slides into place, then its edge extrudes.</p></div>
       <div class="tile"><h3>aero-rebuild</h3><div class="stage"><span class="plate edged aero-extrude aero-rebuild" id="sig-rebuild" style="cursor: default">Load 1</span><button class="btn" id="sig-rebuild-btn" type="button">Update</button></div><p>A changed value collapses and rebuilds with the new content: <code>Aero.rebuild(el, update)</code> runs <code>update</code> when it has collapsed.</p></div>
     </div>
+    <h3 class="sub">Lift</h3>
+    <p><code>aero-lift</code>: on hover or keyboard focus an element rises about 2px and grows a hair, with a soft layered shadow that reads as height, like a tile coming closer. Only <code>translate</code>, <code>scale</code> and <code>box-shadow</code> change, so nothing around it moves. Use it on list rows instead of a grey hover bar, and on tile grids. Settings: <code>--aero-lift-distance</code> (2px), <code>--aero-lift-scale</code> (1.008), <code>--aero-lift-shadow</code>, <code>--aero-lift-duration</code> (160ms in, a little slower out). Under <code>aero-reduce-motion</code> it keeps the shadow and does not move.</p>
+    <div class="cols">
+      <div class="tile" style="padding: 8px">
+        <h3 style="padding: 12px 12px 4px">Rows</h3>
+        <div class="lift-row aero-lift"><span>Load 4821</span><span class="muted">Columbus, OH</span><span>$2,150</span></div>
+        <div class="lift-row aero-lift"><span>Load 4822</span><span class="muted">Dayton, OH</span><span>$1,780</span></div>
+        <div class="lift-row aero-lift" tabindex="0"><span>Load 4823</span><span class="muted">Erie, PA</span><span>$2,420</span></div>
+        <div class="lift-row aero-lift"><span>Load 4824</span><span class="muted">Akron, OH</span><span>$1,310</span></div>
+      </div>
+      <div class="tile">
+        <h3>Tiles</h3>
+        <div class="lift-grid"><a href="#signature" class="lift-tile aero-lift">One</a><a href="#signature" class="lift-tile aero-lift">Two</a><a href="#signature" class="lift-tile aero-lift">Three</a><a href="#signature" class="lift-tile aero-lift">Four</a><a href="#signature" class="lift-tile aero-lift">Five</a><a href="#signature" class="lift-tile aero-lift">Six</a></div>
+      </div>
+    </div>
     <div class="snippet"><pre><code>&lt;button class="aero-draw-outline"&gt;Hover&lt;/button&gt;       &lt;!-- draws on hover / focus --&gt;
 &lt;div class="aero-echo" tabindex="0"&gt;...&lt;/div&gt;            &lt;!-- a second line on focus --&gt;
 &lt;div class="aero-trace"&gt;Busy&lt;/div&gt;                     &lt;!-- a dash circling, looping --&gt;
@@ -541,6 +559,7 @@ Aero.leave(el, { remove: true });  // plays the exit, then removes it</code></pr
 &lt;button class="aero-extrude" style="--aero-extrude: 5px"&gt;Go&lt;/button&gt;
 &lt;div class="aero-assemble"&gt;...&lt;/div&gt;
 &lt;span class="aero-extrude aero-rebuild"&gt;...&lt;/span&gt;
+&lt;div class="row aero-lift"&gt;...&lt;/div&gt;                   &lt;!-- a row or tile that rises with a soft shadow --&gt;
 &lt;script&gt;Aero.rebuild(chip, () =&gt; { chip.textContent = "Load 2"; });&lt;/script&gt;</code></pre></div>
   </div>
 </section>

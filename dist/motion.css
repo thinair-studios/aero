@@ -43,6 +43,12 @@
   transition: none !important;
   translate: none !important;
  }
+ .aero-reduce-motion .aero-lift, .ae-reduce-motion .ae-lift {
+  transition: none !important;
+  translate: none !important;
+  scale: none !important;
+  will-change: auto !important;
+ }
  .aero-reduce-motion :is(.aero-draw-outline, .aero-extrude, .aero-assemble), .ae-reduce-motion :is(.ae-draw-outline, .ae-extrude, .ae-assemble) {
   transition: none !important;
  }

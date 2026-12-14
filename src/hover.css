@@ -23,6 +23,13 @@
  *   aero-hover-appear something that shows on hover (an arrow, an icon): it fades in
  *                     and slides in from --aero-hover-from (-0.35em), after
  *                     --aero-hover-delay (0s); leaving, it goes at once
+ *   aero-lift         a tile coming closer: up --aero-lift-distance (2px) and scaled --aero-lift-scale
+ *                     (1.008), with a soft layered shadow --aero-lift-shadow underneath. In over
+ *                     --aero-lift-duration (160ms), out a little slower. For table rows (div/grid
+ *                     rows; real <tr> shadows vary by browser) and tile grids. Moves with translate
+ *                     and scale only, so layout and neighbours stay put; the hovered element is
+ *                     raised above its neighbours so the shadow shows. Keyboard focus lifts it too,
+ *                     also when focus is on something inside it.
  *
  * Only transform is animated. On touch screens hover movement is cancelled so
  * a tap doesn't leave things stuck; keyboard focus still moves them.
@@ -162,3 +169,32 @@
 }
 .aero-hover-group:is(:hover, :focus-visible) .aero-hover-reveal { scale: 1; }
 @media (hover: none) { .aero-hover-group:hover:not(:focus-visible) .aero-hover-reveal { scale: 0; } }
+
+/* Lift: translate and scale (no layout), a layered shadow for height. Whole pixels for the rise and a tiny scale keep text crisp;
+ * will-change is set only while it is lifted. */
+.aero-lift {
+ transition:
+  translate calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  scale calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  box-shadow calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  var(--aero-hover-also, --aero-hover-none 0s);
+}
+.aero-lift:is(:hover, :focus-visible, :has(:focus-visible)) {
+ position: relative;
+ z-index: 1;
+ translate: 0 calc(var(--aero-lift-distance, 2px) * -1);
+ scale: var(--aero-lift-scale, 1.008);
+ box-shadow: var(--aero-lift-shadow, 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 8px rgb(0 0 0 / 0.07), 0 12px 24px rgb(0 0 0 / 0.07));
+ will-change: translate, scale;
+ transition-duration: var(--aero-lift-duration, 160ms);
+ transition-timing-function: var(--aero-lift-easing-in, cubic-bezier(0.2, 0, 0, 1));
+}
+@media (hover: none) {
+ .aero-lift:hover:not(:focus-visible, :has(:focus-visible)) {
+  position: static;
+  translate: none;
+  scale: none;
+  box-shadow: none;
+  will-change: auto;
+ }
+}
