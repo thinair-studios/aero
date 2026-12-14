@@ -411,6 +411,7 @@
     const at = (t.delay || 0) + t.duration * REBUILD_MID; // follow the animation's own clock, not a timer
     const tick = () => { if (called) return; if (a.currentTime >= at) run(); else requestAnimationFrame(tick); };
     tick();
+    setTimeout(run, at); // and a timer, in case frames are slow
     const end = () => { run(); resolve(el); };
     a.finished.then(end, end); // cancelled (the class came off, or it was rebuilt again): still update
   });

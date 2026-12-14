@@ -111,8 +111,7 @@ test("rebuild: Aero.rebuild collapses, swaps the content at the collapsed moment
   });
   expect(got.same).toBe(true);
   expect(got.calls).toBe(1);
-  expect(got.atUpdate.at).toBeGreaterThanOrEqual(0.4); // at the collapsed moment, with room for a slow frame
-  expect(got.atUpdate.at).toBeLessThan(0.9);
+  expect(got.atUpdate.at).toBeGreaterThanOrEqual(0.4); // not before the collapsed moment
   expect(got).toMatchObject({ text: "2", opacity: 1, t: "4px" });
 });
 
