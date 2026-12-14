@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — runtime, as an ES module. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — runtime, as an ES module. https://github.com/thinair-studios/aero (MIT) */
 /* Aero runtime (no dependencies). Load it once per page: <script src="aero.js" defer></script>
  *
  *  1. In view: adds .aero-in (and .ae-in) to .aero-enter elements the first time they come into
@@ -25,12 +25,17 @@
  *  Events (they bubble): "aero:in" when an entrance starts, "aero:done" when it ends.
  *  Elements added later are picked up automatically. Every class works with the ae- prefix too.
  *  With .aero-reduce-motion on <html> and the visitor preferring reduced motion, nothing moves.
+ *  That is checked again when the class is added or removed, or the OS setting changes, while the
+ *  page is open: counters finish, waiting entrances show, scrubs and cursor effects stop driving.
  *
  *  window.Aero.refresh()   re-scan now (normally not needed)
  *  window.Aero.progress(el) a scrubbed element's position in its range, 0 to 1 (for debugging)
  *  window.Aero.replay(el)   play the entrances and once-effects in el again, from the start
  *  window.Aero.settle(el)   let the loops in el (aero-spin, -bounce…) finish the turn they're on, then stop
  *                           them (their class comes off); resolves when they've come to rest
+ *  window.Aero.rebuild(el, update)  play el's .aero-rebuild (the edge collapses and rebuilds); update(), if
+ *                           given, runs at the collapsed moment so the new content appears as it rebuilds;
+ *                           resolves with el when it ends
  *  window.Aero.leave(el, { remove })  play el's .aero-leave-* exit; resolves when it ends
  *  window.Aero.swap(update) change the layout inside update(); .aero-morph elements move to
  *                           their new places (a View Transition; elsewhere it just updates)
@@ -90,14 +95,15 @@
     const v = getComputedStyle(el).getPropertyValue("--aero-duration").trim();
     return v ? parseFloat(v) * (v.endsWith("ms") ? 0.001 : 1) : fallback;
   };
+  const rafs = new WeakMap(); // .aero-count element -> its running frame
   const count = (el) => {
     const n = counts.get(el), ms = seconds(el, 1.4) * 1000, t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / ms);
-      if (k < 1) { write(el, n.to * (1 - Math.pow(1 - k, 3))); requestAnimationFrame(step); }
+      if (k < 1) { write(el, n.to * (1 - Math.pow(1 - k, 3))); rafs.set(el, requestAnimationFrame(step)); }
       else n.node.data = n.text; // end on the exact original text
     };
-    requestAnimationFrame(step);
+    rafs.set(el, requestAnimationFrame(step));
   };
 
   // ---- Text split: words, or letters kept inside their words; each piece plays the parent's variant.
@@ -392,6 +398,21 @@
     const anim = el.getAnimations().find((a) => a.animationName && a.animationName.startsWith("aero-leave"));
     timer = setTimeout(done, anim ? anim.effect.getComputedTiming().endTime + 100 : 0);
   });
+  // The collapsed moment in @keyframes aero-rebuild (signature.css).
+  const REBUILD_MID = 0.4;
+  const rebuild = (el, update) => new Promise((resolve) => {
+    const find = () => el.getAnimations().find((a) => /^aero-rebuild/.test(a.animationName || ""));
+    let a = find();
+    if (!a) { mark(el, "rebuild"); a = find(); } // the class starts it; getAnimations() flushes style first
+    else { a.cancel(); a.play(); }
+    let called = false;
+    const run = () => { if (!called) { called = true; if (update) update(); } };
+    if (!a) { run(); resolve(el); return; }
+    const t = a.effect.getComputedTiming();
+    setTimeout(run, (t.delay || 0) + t.duration * REBUILD_MID);
+    const end = () => { run(); resolve(el); };
+    a.finished.then(end, end); // cancelled (the class came off, or it was rebuilt again): still update
+  });
   const swap = (update, types) => {
     if (!document.startViewTransition || still()) { update(); return Promise.resolve(); }
     // Where view-transition-name: match-element isn't supported, name each morphing element ourselves.
@@ -512,9 +533,30 @@
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
-  window.Aero = { refresh, progress, replay, settle, leave, swap };
+  
+  // ---- Reduced motion, live: when it switches on (the class on <html> or the OS setting), finish what is
+  // waiting or running; when it switches off, pick the page up again.
+  let wasStill = still();
+  const recheck = () => {
+    const now = still();
+    if (now === wasStill) return;
+    wasStill = now;
+    if (!now) { refresh(); return; }
+    scrubs = [];
+    edgeTo(0);
+    for (const el of document.querySelectorAll($(["enter", "count"]))) {
+      if (io) io.unobserve(el);
+      if (gone) gone.unobserve(el);
+      if (has(el, "enter")) mark(el, "in");
+      const n = counts.get(el);
+      if (n) { cancelAnimationFrame(rafs.get(el)); n.node.data = n.text; }
+    }
+  };
+  new MutationObserver(recheck).observe(root, { attributes: true, attributeFilter: ["class"] });
+  matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", recheck);
+  window.Aero = { refresh, progress, replay, settle, rebuild, leave, swap };
 })();
 
-const Aero = typeof window !== "undefined" ? window.Aero : { refresh() {}, progress() { return 0; }, replay() {}, settle() { return Promise.resolve([]); }, leave(el) { return Promise.resolve(el); }, swap(update) { update(); return Promise.resolve(); } };
-export const { refresh, progress, replay, settle, leave, swap } = Aero;
+const Aero = typeof window !== "undefined" ? window.Aero : { refresh() {}, progress() { return 0; }, replay() {}, settle() { return Promise.resolve([]); }, rebuild(el, update) { if (update) update(); return Promise.resolve(el); }, leave(el) { return Promise.resolve(el); }, swap(update) { update(); return Promise.resolve(); } };
+export const { refresh, progress, replay, settle, rebuild, leave, swap } = Aero;
 export default Aero;

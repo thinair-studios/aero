@@ -7,7 +7,9 @@
  * .aero-reduce-motion to <html>. Then, for visitors who prefer reduced motion,
  * entrances show at once, scrubbed animations rest in their final state, hovers
  * and cursor effects stay still (collapse and flip happen at once, the marquee and
- * shimmer stop, draw shows the finished stroke), and aero.js stops driving anything.
+ * shimmer stop, draw shows the finished stroke, signature lines appear at once and their loops stop,
+ * big signature movements become fades), and aero.js stops driving anything, also when the class is
+ * added or removed while the page is open.
  * ========================================================================= */
 
 @media (prefers-reduced-motion: reduce) {
@@ -49,6 +51,21 @@
   transition: none !important;
   translate: none !important;
  }
+ /* Signature: lines appear at once, loops stop, big movements become plain fades. */
+ .aero-reduce-motion :is(.aero-draw-outline, .aero-extrude, .aero-assemble) {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-echo::after {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-trace,
+ .aero-reduce-motion .aero-recondense {
+  animation: none !important;
+ }
+ .aero-reduce-motion .aero-mark::after { animation-name: aero-mark-calm !important; }
+ .aero-reduce-motion .aero-condense { animation-name: aero-condense-calm !important; }
+ .aero-reduce-motion .aero-assemble { animation-name: aero-assemble-calm !important; }
+ .aero-reduce-motion .aero-rebuild { animation-name: aero-rebuild-calm !important; }
  /* ::details-content on its own: a browser without it would drop a whole selector list. */
  .aero-reduce-motion details.aero-collapse::details-content {
   transition: none !important;

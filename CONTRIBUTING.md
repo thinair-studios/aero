@@ -10,6 +10,7 @@ src/entrances.css   .aero-enter and the variants + keyframes
 src/scroll.css      .aero-scrub (scroll-linked), aero-depth
 src/disclosure.css  aero-collapse and aero-flip
 src/hover.css       hover effects
+src/signature.css   lines, condense, extrude
 src/cursor.css      pointer-driven effects
 src/arrival.css     page arrival
 src/motion.css      the reduced-motion opt-in

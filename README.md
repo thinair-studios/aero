@@ -127,6 +127,33 @@ Once: `aero-shake`, `aero-pop`. Loops: `aero-spin`, `aero-pulse`, `aero-ping`, `
 
 The track scrolls left forever. `aero.js` copies its children once (the copies are `aria-hidden` and `inert`, and lose any `id`), so the items together should be wider than the container, and spaced with margin or padding, not `gap`. Hovering or focusing inside pauses it; `aero-marquee-reverse` goes the other way. Setting: `--aero-marquee-duration` (30s for one full loop). Children added later are not copied.
 
+## Signature
+
+Thin lines and a quiet isometric edge. The lines are a `::before` or `::after` on the element (no wrapper), so an element takes one line effect at a time; `--aero-line-width` (1px) and `--aero-line-color` (`currentColor`) tune them all, and they follow the element's `border-radius`.
+
+```html
+<button class="aero-draw-outline">Hover</button>   <!-- draws itself around the box on hover / focus -->
+<div class="aero-echo" tabindex="0">…</div>        <!-- a second line just outside the edge on focus -->
+<div class="aero-trace">Busy</div>                 <!-- a dash chasing around the outline, looping -->
+<span class="aero-mark">42</span>                  <!-- a changed value: a line box that fades away -->
+<p class="aero-condense">…</p>                     <!-- blur and opacity to sharp on arrival -->
+<button class="aero-extrude">Go</button>           <!-- a 30 degree plate edge: grows on hover, collapses on press -->
+<div class="aero-assemble">…</div>                 <!-- slides into place, then the edge extrudes -->
+<span class="aero-extrude aero-rebuild">…</span>   <!-- collapses and rebuilds with new content -->
+```
+
+Settings: `--aero-draw-duration` (0.55s); `--aero-echo-gap` (3px), `--aero-echo-duration` (0.35s); `--aero-trace-duration` (1.3s), `--aero-trace-length` (25% of a lap); `--aero-mark-duration` (1.6s), `--aero-mark-gap` (2px); `--aero-condense-duration` (0.7s), `--aero-blur` (12px), `--aero-condense-distance` (8px); `--aero-extrude` (4px, the edge), `--aero-extrude-hover` (6px), `--aero-extrude-press` (1px), `--aero-extrude-color` (the faces), `--aero-extrude-edge` (the lines, `currentColor`), `--aero-extrude-duration` (0.3s); `--aero-assemble-duration` (1s), `--aero-assemble-distance` (14px); `--aero-rebuild-duration` (1s).
+
+The edge is drawn outside the box, up and to the right, so leave room there. Hover moves the box so the far corner stays put. The lines are drawn with a conic mask: the dash travels at an even angle, so on a wide box it runs faster along the long sides.
+
+When content changes, add `aero-recondense` or call `Aero.replay(el)` (condense, mark and rebuild play again). `Aero.rebuild(el, update)` plays the rebuild and calls `update()` when the edge has collapsed, so the new content appears as it rebuilds; it resolves with `el` when it ends.
+
+```js
+await Aero.rebuild(chip, () => { chip.textContent = "Load 2"; });
+```
+
+Under `aero-reduce-motion`, lines appear at once, `aero-trace` stops, and condense, mark, assemble and rebuild become plain fades.
+
 ## Disclosure
 
 ```html
@@ -240,15 +267,16 @@ A View Transition within the page; where there isn't one, it just updates. Setti
 
 ## Reduced motion
 
-Motion plays by default, even when the visitor has turned on "Reduce motion": many people use that setting to calm the operating system, not to switch off a site's motion. To respect it, add `aero-reduce-motion` to `<html>`. Visitors who prefer reduced motion then see everything at once and still (collapse and flip happen at once, the marquee and shimmer stop), and `aero.js` stops driving anything.
+Motion plays by default, even when the visitor has turned on "Reduce motion": many people use that setting to calm the operating system, not to switch off a site's motion. To respect it, add `aero-reduce-motion` to `<html>`. Visitors who prefer reduced motion then see everything at once and still (collapse and flip happen at once, the marquee and shimmer stop), and `aero.js` stops driving anything. `aero.js` follows the class (and the OS setting) while the page is open: turn it on and counters finish, waiting entrances show and scrubs let go.
 
 ## Runtime API
 
 ```js
-import Aero, { refresh, progress, replay, leave, swap } from "aero-css/runtime";
+import Aero, { refresh, progress, replay, rebuild, leave, swap } from "aero-css/runtime";
 refresh();               // re-scan now; new elements are picked up automatically anyway
 progress(el);            // a scrubbed element's position in its range, 0 to 1
 replay(el);              // play the entrances and once-effects in el again
+await rebuild(el, () => { el.textContent = "new"; });   // collapse, swap, rebuild
 await leave(el, { remove: true });   // play its exit, then remove it
 await swap(() => …);     // change the layout; .aero-morph elements move to their new places
 ```

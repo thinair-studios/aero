@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — overlays. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — overlays. https://github.com/thinair-studios/aero (MIT) */
 @layer aero {
 .aero-dialog, .ae-dialog { --aero-overlay-opacity: 0; --aero-overlay-transform: translateY(12px) scale(var(--aero-scale-from, 0.96)); }
 .aero-drawer, .ae-drawer { --aero-overlay-opacity: 1; --aero-overlay-transform: translateX(104%); }

@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — text. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — text. https://github.com/thinair-studios/aero (MIT) */
 @layer aero {
 .aero-split, .ae-split { --aero-stagger: 45ms; }
 .aero-split .aero-word, .ae-split .ae-word { display: inline-block; white-space: nowrap; }

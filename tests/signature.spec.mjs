@@ -1,0 +1,191 @@
+// The signature motion (src/signature.css) and the live reduced-motion check in aero.js.
+import { test, expect } from "@playwright/test";
+
+const P = "/tests/signature.html";
+const prop = (page, id, name, pseudo) => page.evaluate(([id, name, pseudo]) => {
+  const cs = getComputedStyle(document.getElementById(id), pseudo || null);
+  return name.startsWith("--") ? cs.getPropertyValue(name).trim() : cs[name];
+}, [id, name, pseudo]);
+const names = (page, id) => page.evaluate((id) => document.getElementById(id).getAnimations({ subtree: true }).map((a) => a.animationName), id);
+
+test("draw outline: draws on hover and undraws on leave, with either prefix", async ({ page }) => {
+  await page.goto(P);
+  for (const id of ["draw", "draw-ae"]) {
+    expect(await prop(page, id, "--aero-outline-p")).toBe("0deg");
+    await page.hover(`#${id}`);
+    await page.waitForTimeout(500); // the draw lasts 2s here: it is part way, which also shows the property is registered
+    const mid = parseFloat(await prop(page, id, "--aero-outline-p"));
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(360);
+    await page.mouse.move(600, 600);
+  }
+  await page.evaluate(() => document.getElementById("draw").style.setProperty("--aero-draw-duration", "0.05s"));
+  await page.hover("#draw");
+  await expect.poll(() => prop(page, "draw", "--aero-outline-p")).toBe("360deg");
+  expect(await prop(page, "draw", "maskImage", "::before")).toContain("conic-gradient");
+  await page.mouse.move(600, 600);
+  await expect.poll(() => prop(page, "draw", "--aero-outline-p")).toBe("0deg");
+});
+
+test("echo: a second line appears outside the edge on focus", async ({ page }) => {
+  await page.goto(P);
+  expect(await prop(page, "echo", "opacity", "::after")).toBe("0");
+  await page.keyboard.press("Tab"); // the first thing that takes focus, by keyboard, so :focus-visible
+  await expect.poll(() => prop(page, "echo", "opacity", "::after")).toBe("1");
+  expect(await prop(page, "echo", "top", "::after")).toBe("-3px");
+});
+
+test("trace: the dash chases round the box, looping", async ({ page }) => {
+  await page.goto(P);
+  expect(await names(page, "trace")).toContain("aero-trace");
+  const a = parseFloat(await prop(page, "trace", "--aero-trace-a"));
+  await page.waitForTimeout(300);
+  expect(parseFloat(await prop(page, "trace", "--aero-trace-a"))).not.toBe(a);
+  expect(await page.evaluate(() => document.getElementById("trace").getAnimations()[0].effect.getTiming().iterations)).toBe(Infinity);
+});
+
+test("mark: a line box shows, then fades away; replay plays it again", async ({ page }) => {
+  await page.goto(P);
+  expect(await names(page, "mark")).toContain("aero-mark");
+  await page.evaluate(() => { document.getAnimations().forEach((a) => { if (a.animationName === "aero-mark") { a.pause(); a.currentTime = 1000; } }); });
+  expect(await prop(page, "mark", "opacity", "::after")).toBe("1");
+  await page.evaluate(() => { for (const a of document.getAnimations()) if (a.animationName === "aero-mark") a.currentTime = 2999; });
+  expect(+(await prop(page, "mark", "opacity", "::after"))).toBeLessThan(0.05);
+  await page.evaluate(() => Aero.replay(document.getElementById("mark")));
+  const t = await page.evaluate(() => document.getAnimations().find((a) => a.animationName === "aero-mark").currentTime);
+  expect(t).toBeLessThan(500);
+});
+
+test("condense and recondense: blur and opacity to sharp, and a short blur when content changes", async ({ page }) => {
+  await page.goto(P);
+  await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
+  expect(await prop(page, "condense", "filter")).toContain("blur(12px)");
+  expect(await prop(page, "condense", "opacity")).toBe("0");
+  await page.evaluate(() => document.getAnimations().forEach((a) => { a.currentTime = a.effect.getTiming().duration * 0.3; }));
+  expect(await prop(page, "recondense", "filter")).toMatch(/blur\([1-9]/);
+  await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect.getTiming().iterations !== Infinity) a.finish(); }));
+  expect(await prop(page, "condense", "opacity")).toBe("1");
+  expect(await prop(page, "recondense", "filter")).toMatch(/blur\(0px\)|none/);
+});
+
+test("extrude: a 30 degree edge that grows on hover and collapses on press, with settable thickness", async ({ page }) => {
+  await page.goto(P);
+  const px = async (id, name, pseudo) => parseFloat(await prop(page, id, name, pseudo));
+  expect(await px("extrude", "width", "::after")).toBeCloseTo(4 * 0.866, 1);
+  expect(await px("extrude", "height", "::before")).toBeCloseTo(2, 1);
+  const skew = (await prop(page, "extrude", "transform", "::after")).match(/-?[\d.]+/g).map(Number); // matrix(1, tan(-30), 0, 1, 0, 0)
+  expect(skew[1]).toBeCloseTo(-Math.tan(Math.PI / 6), 2);
+  expect(await px("extrude-ae", "width", "::after")).toBeCloseTo(10 * 0.866, 1);
+  await page.hover("#extrude");
+  await expect.poll(() => px("extrude", "width", "::after")).toBeCloseTo(6 * 0.866, 1);
+  await page.mouse.down();
+  await expect.poll(() => px("extrude", "width", "::after")).toBeCloseTo(0.866, 1);
+  await page.mouse.up();
+});
+
+test("assemble: slides in and fades up, then the edge extrudes", async ({ page }) => {
+  await page.goto(P);
+  expect(await names(page, "assemble")).toContain("aero-assemble");
+  const at = async (f) => page.evaluate((f) => {
+    const el = document.getElementById("assemble"), a = el.getAnimations().find((x) => x.animationName === "aero-assemble");
+    a.pause(); a.currentTime = a.effect.getTiming().duration * f;
+    const cs = getComputedStyle(el);
+    return { opacity: +cs.opacity, t: parseFloat(cs.getPropertyValue("--aero-extrude-t")), y: parseFloat(cs.translate.split(" ")[1] || 0) };
+  }, f);
+  const start = await at(0), mid = await at(0.3), end = await at(1);
+  expect(start.opacity).toBe(0);
+  expect(start.y).toBeGreaterThan(0);
+  expect(mid.opacity).toBeGreaterThan(0.5);
+  expect(mid.t).toBe(0);
+  expect(end).toEqual({ opacity: 1, t: 4, y: 0 });
+});
+
+test("rebuild: Aero.rebuild collapses, swaps the content at the collapsed moment, and rebuilds", async ({ page }) => {
+  await page.goto(P);
+  await page.evaluate(() => document.getElementById("rebuild").getAnimations().forEach((a) => a.finish()));
+  const got = await page.evaluate(async () => {
+    const el = document.getElementById("rebuild");
+    let atUpdate = null, calls = 0;
+    const done = await Aero.rebuild(el, () => { calls++; el.textContent = "2"; atUpdate = { opacity: +getComputedStyle(el).opacity, t: parseFloat(getComputedStyle(el).getPropertyValue("--aero-extrude-t")) }; });
+    return { same: done === el, calls, atUpdate, text: el.textContent, opacity: +getComputedStyle(el).opacity, t: getComputedStyle(el).getPropertyValue("--aero-extrude-t") };
+  });
+  expect(got.same).toBe(true);
+  expect(got.calls).toBe(1);
+  expect(got.atUpdate.opacity).toBeLessThan(0.2);
+  expect(got.atUpdate.t).toBeLessThan(1);
+  expect(got).toMatchObject({ text: "2", opacity: 1, t: "4px" });
+});
+
+test("rebuild without the class yet adds it and still updates", async ({ page }) => {
+  await page.goto(P);
+  const got = await page.evaluate(async () => {
+    const el = document.createElement("div");
+    el.style.setProperty("--aero-rebuild-duration", "0.2s");
+    document.body.append(el);
+    let calls = 0;
+    await Aero.rebuild(el, () => calls++);
+    return { calls, cls: el.className };
+  });
+  expect(got.calls).toBe(1);
+  expect(got.cls).toBe("aero-rebuild ae-rebuild");
+});
+
+test("reduced motion (opt-in): lines appear at once, loops stop, big movements become fades", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(P + "?reduce");
+  expect(await names(page, "trace")).toEqual([]);
+  expect(await names(page, "recondense")).toEqual([]);
+  expect(await names(page, "assemble")).toEqual(["aero-assemble-calm"]);
+  expect(await names(page, "condense")).toEqual(["aero-condense-calm"]);
+  expect(await names(page, "mark")).toEqual(["aero-mark-calm"]);
+  expect(await names(page, "rebuild")).toEqual(["aero-rebuild-calm"]);
+  for (const id of ["draw", "extrude"]) expect(await prop(page, id, "transitionDuration")).toBe("0s");
+  expect(await prop(page, "echo", "transitionDuration", "::after")).toBe("0s");
+  // Aero.rebuild still swaps the content, now with a plain fade.
+  const text = await page.evaluate(async () => { const el = document.getElementById("rebuild"); await Aero.rebuild(el, () => { el.textContent = "3"; }); return el.textContent; });
+  expect(text).toBe("3");
+});
+
+test("without the class, reduced motion in the OS changes nothing", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(P);
+  expect(await names(page, "trace")).toEqual(["aero-trace"]);
+});
+
+test.describe("aero.js follows aero-reduce-motion live", () => {
+  test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "reduce" }); });
+
+  test("adding the class finishes a running counter and shows waiting entrances", async ({ page }) => {
+    await page.goto(P);
+    await page.locator("#count").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    expect(await page.textContent("#count")).not.toBe("€1,250+"); // counting, with the OS asking but the class absent
+    await page.evaluate(() => document.documentElement.classList.add("aero-reduce-motion"));
+    await expect(page.locator("#count")).toHaveText("€1,250+");
+    await page.waitForTimeout(200);
+    expect(await page.textContent("#count")).toBe("€1,250+"); // and stays there
+    await expect(page.locator("#late-enter")).toHaveClass(/\baero-in\b/);
+  });
+
+  test("adding the class shows a counter that has not come into view yet", async ({ page }) => {
+    await page.goto(P);
+    expect(await page.textContent("#count")).toBe("€0+");
+    await page.evaluate(() => document.documentElement.classList.add("aero-reduce-motion"));
+    await expect(page.locator("#count")).toHaveText("€1,250+");
+    await expect(page.locator("#late-enter")).toHaveClass(/\baero-in\b/);
+  });
+
+  test("with the class from the start, a counter shows its number at once", async ({ page }) => {
+    await page.goto(P + "?reduce");
+    await expect(page.locator("#count")).toHaveText("€1,250+");
+  });
+});
+
+test("when the OS setting changes at runtime, aero.js follows", async ({ page }) => {
+  await page.goto(P + "?reduce");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(P + "?reduce"); // class on, OS not asking: motion plays
+  expect(await page.textContent("#count")).toBe("€0+");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#count")).toHaveText("€1,250+");
+});

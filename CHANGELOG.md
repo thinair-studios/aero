@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.0 — 2026-12-14
+
+Signature motion, in a new `signature` module (`aero-css/signature.css`): thin lines and an isometric edge.
+
+- **Lines.** `aero-draw-outline` (an outline draws itself around the box on hover), `aero-echo` (a second line outside the edge on focus), `aero-trace` (a dash chasing around the outline, looping) and `aero-mark` (a changed value gets a line box that fades away). `--aero-line-width`, `--aero-line-color`, and a duration per effect.
+- **Condense.** `aero-condense` (blur and opacity to sharp on arrival) and `aero-recondense` (again when content changes). `--aero-blur`.
+- **Extrude.** `aero-extrude`: a plate edge on a true 30 degree axis that grows on hover and collapses on press (`--aero-extrude`, `-hover`, `-press`, `-color`, `-edge`). `aero-assemble` slides a panel into place and then extrudes its edge. `aero-rebuild` collapses and rebuilds a changed value.
+- **`Aero.rebuild(el, update)`** plays the rebuild and runs `update()` when it has collapsed; resolves when it ends.
+- **Reduced motion.** The new effects calm under `aero-reduce-motion`: lines appear at once, loops stop, big movements become fades.
+- **Fix:** `aero.js` now follows `aero-reduce-motion` and the OS setting while the page is open. Turning it on finishes running counters, shows waiting entrances and stops scroll and cursor effects; before, it was read only when an element was first seen.
+
 ## 2.2.0 — 2026-11-20
 
 Aero now covers things leaving as well as arriving.

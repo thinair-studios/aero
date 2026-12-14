@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — motion. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — motion. https://github.com/thinair-studios/aero (MIT) */
 @layer aero {
 @media (prefers-reduced-motion: reduce) {
  .aero-reduce-motion :is(.aero-enter, .aero-scrub, .aero-shake, .aero-pop, .aero-spin, .aero-pulse, .aero-ping, .aero-bounce, .aero-float, .aero-marquee > :first-child),
@@ -43,6 +43,21 @@
   transition: none !important;
   translate: none !important;
  }
+ .aero-reduce-motion :is(.aero-draw-outline, .aero-extrude, .aero-assemble), .ae-reduce-motion :is(.ae-draw-outline, .ae-extrude, .ae-assemble) {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-echo::after, .ae-reduce-motion .ae-echo::after {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-trace,
+ .aero-reduce-motion .aero-recondense, .ae-reduce-motion .ae-trace,
+ .ae-reduce-motion .ae-recondense {
+  animation: none !important;
+ }
+ .aero-reduce-motion .aero-mark::after, .ae-reduce-motion .ae-mark::after { animation-name: aero-mark-calm !important; }
+ .aero-reduce-motion .aero-condense, .ae-reduce-motion .ae-condense { animation-name: aero-condense-calm !important; }
+ .aero-reduce-motion .aero-assemble, .ae-reduce-motion .ae-assemble { animation-name: aero-assemble-calm !important; }
+ .aero-reduce-motion .aero-rebuild, .ae-reduce-motion .ae-rebuild { animation-name: aero-rebuild-calm !important; }
  .aero-reduce-motion details.aero-collapse::details-content, .ae-reduce-motion details.ae-collapse::details-content {
   transition: none !important;
  }

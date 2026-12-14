@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Aero test fixture: signature motion</title>
+<link rel="stylesheet" href="/dist/aero.css">
+<style>
+  body { margin: 0; padding: 40px; font: 16px sans-serif; }
+  .t { display: block; width: 140px; height: 40px; margin: 30px 0 30px 30px; padding: 0; font: inherit; color: #123; border-radius: 6px; }
+  .gap { height: 120vh; }
+</style>
+<script>
+  // ?reduce: the site opts in to respecting reduced motion.
+  if (new URLSearchParams(location.search).has("reduce")) document.documentElement.classList.add("aero-reduce-motion");
+</script>
+
+<div class="t aero-draw-outline" id="draw" style="--aero-draw-duration: 2s"></div>
+<div class="t ae-draw-outline" id="draw-ae" style="--aero-draw-duration: 2s"></div>
+<div class="t aero-echo" id="echo" tabindex="0" style="--aero-echo-duration: 0.05s"></div>
+<div class="t aero-trace" id="trace"></div>
+<div class="t aero-mark" id="mark" style="--aero-mark-duration: 3s">1</div>
+<div class="t aero-condense" id="condense" style="--aero-condense-duration: 3s">Hello</div>
+<div class="t aero-recondense" id="recondense" style="--aero-recondense-duration: 3s">Hello</div>
+<button class="t aero-extrude" id="extrude" type="button" style="--aero-extrude-duration: 0.05s">Go</button>
+<button class="t ae-extrude" id="extrude-ae" type="button" style="--aero-extrude: 10px; --aero-extrude-duration: 0.05s">Go</button>
+<div class="t aero-assemble" id="assemble" style="--aero-assemble-duration: 3s">Panel</div>
+<div class="t aero-extrude aero-rebuild" id="rebuild" style="--aero-rebuild-duration: 0.5s">1</div>
+<div class="gap"></div>
+<div class="aero-enter aero-fade-up" id="late-enter" style="height: 40px"></div>
+<span class="aero-count" id="count" style="--aero-duration: 5s">€1,250+</span>
+<div class="gap"></div>
+<script src="/dist/aero.js" defer></script>
