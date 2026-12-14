@@ -408,7 +408,9 @@
     const run = () => { if (!called) { called = true; if (update) update(); } };
     if (!a) { run(); resolve(el); return; }
     const t = a.effect.getComputedTiming();
-    setTimeout(run, (t.delay || 0) + t.duration * REBUILD_MID);
+    const at = (t.delay || 0) + t.duration * REBUILD_MID; // follow the animation's own clock, not a timer
+    const tick = () => { if (called) return; if (a.currentTime >= at) run(); else requestAnimationFrame(tick); };
+    tick();
     const end = () => { run(); resolve(el); };
     a.finished.then(end, end); // cancelled (the class came off, or it was rebuilt again): still update
   });
