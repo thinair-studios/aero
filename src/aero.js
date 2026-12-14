@@ -401,9 +401,9 @@
   const REBUILD_MID = 0.4;
   const rebuild = (el, update) => new Promise((resolve) => {
     const find = () => el.getAnimations().find((a) => /^aero-rebuild/.test(a.animationName || ""));
-    let a = find();
-    if (!a) { mark(el, "rebuild"); a = find(); } // the class starts it; getAnimations() flushes style first
-    else { a.cancel(); a.play(); }
+    if (find()) { el.classList.remove("aero-rebuild", "ae-rebuild"); void el.offsetWidth; } // restart from the top with a fresh animation
+    mark(el, "rebuild");
+    const a = find(); // getAnimations() flushes style first
     let called = false;
     const run = () => { if (!called) { called = true; if (update) update(); } };
     if (!a) { run(); resolve(el); return; }
@@ -411,7 +411,6 @@
     const at = (t.delay || 0) + t.duration * REBUILD_MID; // follow the animation's own clock, not a timer
     const tick = () => { if (called) return; if (a.currentTime >= at) run(); else requestAnimationFrame(tick); };
     tick();
-    setTimeout(run, at); // and a timer, in case frames are slow
     const end = () => { run(); resolve(el); };
     a.finished.then(end, end); // cancelled (the class came off, or it was rebuilt again): still update
   });
