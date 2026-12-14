@@ -876,4 +876,70 @@ html:active-view-transition-type(aero-reveal, aero-reveal-back)::view-transition
   transition: none !important;
  }
 }
+ .aero-motion-off :is(.aero-enter, .aero-scrub, .aero-shake, .aero-pop, .aero-spin, .aero-pulse, .aero-ping, .aero-bounce, .aero-float, .aero-marquee > :first-child),
+ .aero-motion-off .aero-shimmer::after,
+ .aero-motion-off.aero-arrive main, .ae-motion-off :is(.ae-enter, .ae-scrub, .ae-shake, .ae-pop, .ae-spin, .ae-pulse, .ae-ping, .ae-bounce, .ae-float, .ae-marquee > :first-child),
+ .ae-motion-off .ae-shimmer::after,
+ .ae-motion-off.ae-arrive main {
+  animation: none !important;
+ }
+ .aero-motion-off :is(.aero-dialog, .aero-drawer, .aero-drawer-left, .aero-drawer-bottom, .aero-popover),
+ .aero-motion-off :is(.aero-dialog, .aero-drawer, .aero-drawer-left, .aero-drawer-bottom, .aero-popover)::backdrop, .ae-motion-off :is(.ae-dialog, .ae-drawer, .ae-drawer-left, .ae-drawer-bottom, .ae-popover),
+ .ae-motion-off :is(.ae-dialog, .ae-drawer, .ae-drawer-left, .ae-drawer-bottom, .ae-popover)::backdrop {
+  transition-duration: 0s !important;
+ }
+ .aero-motion-off .aero-hover-reveal, .ae-motion-off .ae-hover-reveal {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-hover-wave .aero-piece, .ae-motion-off .ae-hover-wave .ae-piece {
+  animation: none !important;
+ }
+ .aero-motion-off .aero-hover-appear,
+ .aero-motion-off .aero-collapse-icon, .ae-motion-off .ae-hover-appear,
+ .ae-motion-off .ae-collapse-icon {
+  transition-duration: 0s !important;
+ }
+ .aero-motion-off .aero-out, .ae-motion-off .ae-out {
+  animation-duration: 0.01ms !important;
+ }
+ .aero-motion-off .aero-enter, .ae-motion-off .ae-enter {
+  opacity: 1 !important;
+ }
+ .aero-motion-off :is(.aero-hover-lift, .aero-hover-scale, .aero-hover-rise, .aero-hover-nudge, .aero-hover-shift, .aero-tilt, .aero-parallax), .ae-motion-off :is(.ae-hover-lift, .ae-hover-scale, .ae-hover-rise, .ae-hover-nudge, .ae-hover-shift, .ae-tilt, .ae-parallax) {
+  transition: none !important;
+  transform: none !important;
+ }
+ .aero-motion-off .aero-flip > *,
+ .aero-motion-off .aero-underline::after, .ae-motion-off .ae-flip > *,
+ .ae-motion-off .ae-underline::after {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-magnetic, .ae-motion-off .ae-magnetic {
+  transition: none !important;
+  translate: none !important;
+ }
+ .aero-motion-off .aero-lift, .ae-motion-off .ae-lift {
+  transition: none !important;
+  translate: none !important;
+  scale: none !important;
+  will-change: auto !important;
+ }
+ .aero-motion-off :is(.aero-draw-outline, .aero-extrude, .aero-assemble), .ae-motion-off :is(.ae-draw-outline, .ae-extrude, .ae-assemble) {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-echo::after, .ae-motion-off .ae-echo::after {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-trace,
+ .aero-motion-off .aero-recondense, .ae-motion-off .ae-trace,
+ .ae-motion-off .ae-recondense {
+  animation: none !important;
+ }
+ .aero-motion-off .aero-mark::after, .ae-motion-off .ae-mark::after { animation-name: aero-mark-calm !important; }
+ .aero-motion-off .aero-condense, .ae-motion-off .ae-condense { animation-name: aero-condense-calm !important; }
+ .aero-motion-off .aero-assemble, .ae-motion-off .ae-assemble { animation-name: aero-assemble-calm !important; }
+ .aero-motion-off .aero-rebuild, .ae-motion-off .ae-rebuild { animation-name: aero-rebuild-calm !important; }
+ .aero-motion-off details.aero-collapse::details-content, .ae-motion-off details.ae-collapse::details-content {
+  transition: none !important;
+ }
 }

@@ -45,7 +45,16 @@ const minify = (css) => css
 
 const files = {};
 const built = {};
-for (const m of MODULES) built[m] = tidy(addShortPrefix(stripComments(read(`src/${m}.css`))));
+// motion.css is written once, as the reduced-motion rules under .aero-reduce-motion inside the media query. The
+// build adds the same rules for .aero-motion-off outside it, which calms motion whatever the OS setting is.
+const motionOff = (css) => {
+  const m = css.match(/^([\s\S]*?)(@media \(prefers-reduced-motion: reduce\) \{)([\s\S]*)\}\s*$/);
+  return m ? `${css}\n${m[3].replace(/\.aero-reduce-motion/g, ".aero-motion-off")}` : css;
+};
+for (const m of MODULES) {
+  const css = stripComments(read(`src/${m}.css`));
+  built[m] = tidy(addShortPrefix(m === "motion" ? motionOff(css) : css));
+}
 
 for (const m of MODULES) files[`dist/${m}.css`] = banner(m) + layer(built[m]);
 const all = MODULES.map((m) => built[m]).join("\n");

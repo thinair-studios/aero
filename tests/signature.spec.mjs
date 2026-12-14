@@ -221,3 +221,58 @@ test("lift under reduced motion (opt-in): no movement, the shadow stays", async 
   expect(await prop(page, "lift", "scale")).toBe("none");
   expect(await prop(page, "lift", "transitionDuration")).toBe("0s");
 });
+
+test.describe("aero-motion-off: the site's own switch, whatever the OS says", () => {
+  test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: "no-preference" }); });
+
+  test("?off: the class alone calms the CSS and aero.js, with the OS set to no preference", async ({ page }) => {
+    await page.goto(P + "?off");
+    expect(await names(page, "trace")).toEqual([]);
+    expect(await names(page, "recondense")).toEqual([]);
+    expect(await names(page, "assemble")).toEqual(["aero-assemble-calm"]);
+    expect(await names(page, "condense")).toEqual(["aero-condense-calm"]);
+    expect(await names(page, "mark")).toEqual(["aero-mark-calm"]);
+    for (const id of ["draw", "extrude"]) expect(await prop(page, id, "transitionDuration")).toBe("0s");
+    await expect(page.locator("#count")).toHaveText("€1,250+"); // no counting
+    await expect(page.locator("#late-enter")).toHaveClass(/\baero-in\b/);
+    await page.hover("#lift");
+    expect(await prop(page, "lift", "translate")).toBe("none");
+  });
+
+  test("?offae: the short prefix works the same, for ae- classes", async ({ page }) => {
+    await page.goto(P + "?offae");
+    expect(await names(page, "trace-ae")).toEqual([]);
+    await expect(page.locator("#count")).toHaveText("€1,250+");
+  });
+
+  test("turning it on and off at runtime", async ({ page }) => {
+    await page.goto(P);
+    expect(await names(page, "trace")).toEqual(["aero-trace"]);
+    await page.locator("#count").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    expect(await page.textContent("#count")).not.toBe("€1,250+"); // counting
+    await page.evaluate(() => document.documentElement.classList.add("aero-motion-off"));
+    await expect(page.locator("#count")).toHaveText("€1,250+");
+    expect(await names(page, "trace")).toEqual([]);
+    await page.evaluate(() => document.documentElement.classList.remove("aero-motion-off"));
+    expect(await names(page, "trace")).toEqual(["aero-trace"]);
+  });
+
+  test("on a container, it calms what is inside and nothing else", async ({ page }) => {
+    await page.goto(P);
+    expect(await names(page, "trace2")).toEqual(["aero-trace"]);
+    await page.locator("#count2").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    expect(await page.textContent("#count2")).not.toBe("7,000 km");
+    await page.evaluate(() => document.getElementById("calmbox").classList.add("aero-motion-off"));
+    await expect(page.locator("#count2")).toHaveText("7,000 km");
+    expect(await names(page, "trace2")).toEqual([]);
+    expect(await names(page, "trace")).toEqual(["aero-trace"]); // outside the container: still moving
+  });
+
+  test("aero-reduce-motion alone still does nothing without the OS preference", async ({ page }) => {
+    await page.goto(P + "?reduce");
+    expect(await names(page, "trace")).toEqual(["aero-trace"]);
+    expect(await page.textContent("#count")).toBe("€0+");
+  });
+});

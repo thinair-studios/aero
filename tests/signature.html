@@ -9,13 +9,18 @@
 </style>
 <script>
   // ?reduce: the site opts in to respecting reduced motion.
-  if (new URLSearchParams(location.search).has("reduce")) document.documentElement.classList.add("aero-reduce-motion");
+  const q = new URLSearchParams(location.search);
+  if (q.has("reduce")) document.documentElement.classList.add("aero-reduce-motion");
+  // ?off: the site's own switch, .aero-motion-off (?offae: the short prefix).
+  if (q.has("off")) document.documentElement.classList.add("aero-motion-off");
+  if (q.has("offae")) document.documentElement.classList.add("ae-motion-off");
 </script>
 
 <div class="t aero-draw-outline" id="draw" style="--aero-draw-duration: 2s"></div>
 <div class="t ae-draw-outline" id="draw-ae" style="--aero-draw-duration: 2s"></div>
 <div class="t aero-echo" id="echo" tabindex="0" style="--aero-echo-duration: 0.05s"></div>
 <div class="t aero-trace" id="trace"></div>
+<div class="t ae-trace" id="trace-ae"></div>
 <div class="t aero-mark" id="mark" style="--aero-mark-duration: 3s">1</div>
 <div class="t aero-condense" id="condense" style="--aero-condense-duration: 3s">Hello</div>
 <div class="t aero-recondense" id="recondense" style="--aero-recondense-duration: 3s">Hello</div>
@@ -27,5 +32,6 @@
 <div class="gap"></div>
 <div class="aero-enter aero-fade-up" id="late-enter" style="height: 40px"></div>
 <span class="aero-count" id="count" style="--aero-duration: 5s">€1,250+</span>
+<div id="calmbox"><span class="aero-count" id="count2" style="--aero-duration: 5s">7,000 km</span><div class="aero-trace" id="trace2" style="height: 20px"></div></div>
 <div class="gap"></div>
 <script src="/dist/aero.js" defer></script>

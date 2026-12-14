@@ -10,6 +10,11 @@
  * shimmer stop, draw shows the finished stroke, signature lines appear at once and their loops stop,
  * big signature movements become fades), and aero.js stops driving anything, also when the class is
  * added or removed while the page is open.
+ *
+ * .aero-motion-off (or .ae-motion-off), on <html> or on any container, calms everything inside it in exactly
+ * the same way whatever the OS setting is: a site's own switch (a developer toggle, a "full motion or reduced?"
+ * prompt). These rules are written once, below, under .aero-reduce-motion; the build adds the same rules for
+ * .aero-motion-off outside the media query.
  * ========================================================================= */
 
 @media (prefers-reduced-motion: reduce) {

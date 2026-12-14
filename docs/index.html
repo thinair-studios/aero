@@ -707,6 +707,14 @@ Aero.swap(() =&gt; {
     </div>
     <p class="muted">The class only has an effect if your operating system is set to prefer reduced motion. Otherwise toggling it changes nothing.</p>
     <div class="snippet"><pre><code>&lt;html lang="en" class="aero-reduce-motion"&gt;</code></pre></div>
+    <h3 class="sub">Your own switch</h3>
+    <p><code>aero-motion-off</code> (or <code>ae-motion-off</code>) on <code>&lt;html&gt;</code> or any container calms everything inside in the same way, whatever the operating system says: for a developer toggle or a "full motion or reduced?" prompt. <code>aero.js</code> follows it live.</p>
+    <div class="row">
+      <button class="btn primary" id="mo" type="button" aria-pressed="false">Turn on aero-motion-off</button>
+      <span class="muted" id="mo-note">Off. Motion plays as usual.</span>
+    </div>
+    <div class="snippet"><pre><code>&lt;html lang="en" class="aero-motion-off"&gt;
+&lt;script&gt;document.documentElement.classList.toggle("aero-motion-off", visitorChoseReduced);&lt;/script&gt;</code></pre></div>
   </div>
 </section>
 </main>
@@ -801,6 +809,13 @@ wire("underline-next", function () {
 });
 wire("edge-btn", function () { document.getElementById("edge-msg").textContent = "This is where your way back goes."; });
 
+var mo = document.getElementById("mo");
+mo.addEventListener("click", function () {
+  var on = document.documentElement.classList.toggle("aero-motion-off");
+  mo.setAttribute("aria-pressed", on);
+  mo.textContent = on ? "Turn off aero-motion-off" : "Turn on aero-motion-off";
+  document.getElementById("mo-note").textContent = on ? "On. Everything is calm, whatever your OS says." : "Off. Motion plays as usual.";
+});
 var rm = document.getElementById("rm");
 rm.addEventListener("click", function () {
   var on = document.documentElement.classList.toggle("aero-reduce-motion");

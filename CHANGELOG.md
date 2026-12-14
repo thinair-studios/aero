@@ -10,6 +10,7 @@ Signature motion, in a new `signature` module (`aero-css/signature.css`): thin l
 - **`aero-lift`** (in the hover module): a row or tile rises 2px and scales 1.008 on hover and focus with a soft layered shadow; `--aero-lift-distance`, `-scale`, `-shadow`, `-duration`. Under `aero-reduce-motion` the shadow stays and nothing moves.
 - **`Aero.rebuild(el, update)`** plays the rebuild and runs `update()` when it has collapsed; resolves when it ends.
 - **Reduced motion.** The new effects calm under `aero-reduce-motion`: lines appear at once, loops stop, big movements become fades.
+- **`aero-motion-off`** (and `ae-motion-off`), on `<html>` or any container: the same calm rules as reduced motion whatever the OS setting is, for the CSS and for `aero.js`, live when toggled. For a site's own switch; `aero-reduce-motion` still respects the OS and is unchanged.
 - **Fix:** `aero.js` now follows `aero-reduce-motion` and the OS setting while the page is open. Turning it on finishes running counters, shows waiting entrances and stops scroll and cursor effects; before, it was read only when an element was first seen.
 
 ## 2.2.0 — 2026-11-20

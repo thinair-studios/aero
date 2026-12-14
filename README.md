@@ -280,6 +280,13 @@ A View Transition within the page; where there isn't one, it just updates. Setti
 
 Motion plays by default, even when the visitor has turned on "Reduce motion": many people use that setting to calm the operating system, not to switch off a site's motion. To respect it, add `aero-reduce-motion` to `<html>`. Visitors who prefer reduced motion then see everything at once and still (collapse and flip happen at once, the marquee and shimmer stop), and `aero.js` stops driving anything. `aero.js` follows the class (and the OS setting) while the page is open: turn it on and counters finish, waiting entrances show and scrubs let go.
 
+For a switch of your own (a developer toggle, a "full motion or reduced?" prompt), add `aero-motion-off` (or `ae-motion-off`) to `<html>` or to any container. It calms everything inside in exactly the same way, whatever the operating system says, in the CSS and in `aero.js` (counters finish, waiting entrances show, scrubs and cursor effects stop), and it can be added or removed while the page is open. `aero-reduce-motion` keeps its meaning: it respects the OS and does nothing without the OS preference. Use one prefix per switch: `aero-motion-off` calms `aero-` classes, `ae-motion-off` calms `ae-` ones.
+
+```html
+<html class="aero-motion-off">          <!-- everything calm -->
+<section class="aero-motion-off">…</section>  <!-- just this part -->
+```
+
 ## Runtime API
 
 ```js

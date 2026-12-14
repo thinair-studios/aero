@@ -24,7 +24,8 @@
  *
  *  Events (they bubble): "aero:in" when an entrance starts, "aero:done" when it ends.
  *  Elements added later are picked up automatically. Every class works with the ae- prefix too.
- *  With .aero-reduce-motion on <html> and the visitor preferring reduced motion, nothing moves.
+ *  With .aero-reduce-motion on <html> and the visitor preferring reduced motion, nothing moves. .aero-motion-off,
+ *  on <html> or on any container, does the same whatever the OS setting is (a site's own switch).
  *  That is checked again when the class is added or removed, or the OS setting changes, while the
  *  page is open: counters finish, waiting entrances show, scrubs and cursor effects stop driving.
  *
@@ -46,7 +47,10 @@
   const $ = (names) => names.flatMap((n) => [`.aero-${n}`, `.ae-${n}`]).join(", ");
   const has = (el, name) => el.classList.contains(`aero-${name}`) || el.classList.contains(`ae-${name}`);
   const mark = (el, name) => el.classList.add(`aero-${name}`, `ae-${name}`);
-  const still = () => has(root, "reduce-motion") && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Still when .aero-motion-off is on <html> or around el (whatever the OS says), or when .aero-reduce-motion is on
+  // <html> and the OS prefers reduced motion.
+  const OFF = $(["motion-off"]);
+  const still = (el) => has(root, "motion-off") || !!(el && el.closest(OFF)) || (has(root, "reduce-motion") && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const native = !!(window.CSS && CSS.supports("animation-timeline: view()"));
 
   // ---- 1. In view, numbers and repeats
@@ -284,7 +288,7 @@
     }
     const zone = parseFloat(edgePanel.style.getPropertyValue("--aero-edge-zone")) || edgeZone; // set inline by a script: read it live
     if (e.clientX >= zone && edgeWant === 0) return; // nowhere near it, and it's shut
-    if (still()) return;
+    if (still(edgePanel)) return;
     const over = e.target.closest && !e.target.closest($(["edge"])) && e.target.closest(CONTROL);
     const busy = over || e.buttons || document.querySelector("dialog[open]") || openPopover() || (window.getSelection && String(getSelection()));
     const onPanel = e.target.closest && e.target.closest($(["edge"]));
@@ -341,8 +345,8 @@
     for (const el of document.querySelectorAll($(["enter", "count"]))) {
       if (seen.has(el) || has(el, "in")) continue;
       seen.add(el);
-      const isCount = has(el, "count") && !still() && io && prime(el);
-      if (io && !still()) io.observe(el);
+      const isCount = has(el, "count") && !still(el) && io && prime(el);
+      if (io && !still(el)) io.observe(el);
       else if (has(el, "enter")) mark(el, "in");
       if (!isCount) counts.delete(el);
     }
@@ -492,7 +496,7 @@
       const done = Math.abs(target.x - now.x) < 5e-4 && Math.abs(target.y - now.y) < 5e-4 && Math.abs(target.a - now.a) < 5e-3;
       raf = done ? 0 : requestAnimationFrame(step);
     };
-    const go = () => { if (!raf && !still()) raf = requestAnimationFrame(step); };
+    const go = () => { if (!raf && !still(el)) raf = requestAnimationFrame(step); };
     const at = (e) => {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return false;
@@ -517,7 +521,7 @@
     watch();
     for (const el of document.querySelectorAll($(["cursor"]))) if (!tracked.has(el)) track(el);
     if (native || still()) return;
-    scrubs = [...document.querySelectorAll($(["scrub"]))];
+    scrubs = [...document.querySelectorAll($(["scrub"]))].filter((el) => !still(el));
     if (scrubs.length) { mark(root, "scrub-js"); queue(); }
   };
   let pending = false;
@@ -536,8 +540,19 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
   
-  // ---- Reduced motion, live: when it switches on (the class on <html> or the OS setting), finish what is
-  // waiting or running; when it switches off, pick the page up again.
+  // ---- Reduced motion, live: when it switches on (.aero-reduce-motion or the OS setting, or .aero-motion-off on
+  // <html> or on a container), finish what is waiting or running inside; when it switches off on <html>, pick the
+  // page up again.
+  const calm = (scope) => {
+    for (const el of scope.querySelectorAll($(["enter", "count"]))) {
+      if (!still(el)) continue;
+      if (io) io.unobserve(el);
+      if (gone) gone.unobserve(el);
+      if (has(el, "enter")) mark(el, "in");
+      const n = counts.get(el);
+      if (n) { cancelAnimationFrame(rafs.get(el)); n.node.data = n.text; }
+    }
+  };
   let wasStill = still();
   const recheck = () => {
     const now = still();
@@ -546,16 +561,19 @@
     if (!now) { refresh(); return; }
     scrubs = [];
     edgeTo(0);
-    for (const el of document.querySelectorAll($(["enter", "count"]))) {
-      if (io) io.unobserve(el);
-      if (gone) gone.unobserve(el);
-      if (has(el, "enter")) mark(el, "in");
-      const n = counts.get(el);
-      if (n) { cancelAnimationFrame(rafs.get(el)); n.node.data = n.text; }
-    }
+    calm(document);
   };
   new MutationObserver(recheck).observe(root, { attributes: true, attributeFilter: ["class"] });
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", recheck);
+  // .aero-motion-off added to a container while the page is open.
+  const offs = new WeakSet();
+  new MutationObserver((list) => {
+    for (const m of list) {
+      const t = m.target, on = t !== root && t.closest && t.matches(OFF);
+      if (on && !offs.has(t)) { offs.add(t); scrubs = scrubs.filter((el) => !still(el)); calm(t); }
+      else if (!on) offs.delete(t);
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"], subtree: true });
   window.Aero = { refresh, progress, replay, settle, rebuild, leave, swap };
 })();
 
