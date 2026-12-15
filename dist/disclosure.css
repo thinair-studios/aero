@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — disclosure. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — disclosure. https://github.com/thinair-studios/aero (MIT) */
 @layer aero {
 .aero-collapse, .ae-collapse { interpolate-size: allow-keywords; }
 details.aero-collapse::details-content, details.ae-collapse::details-content {

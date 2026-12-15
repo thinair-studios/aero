@@ -7,7 +7,14 @@
  * .aero-reduce-motion to <html>. Then, for visitors who prefer reduced motion,
  * entrances show at once, scrubbed animations rest in their final state, hovers
  * and cursor effects stay still (collapse and flip happen at once, the marquee and
- * shimmer stop, draw shows the finished stroke), and aero.js stops driving anything.
+ * shimmer stop, draw shows the finished stroke, signature lines appear at once and their loops stop,
+ * big signature movements become fades), and aero.js stops driving anything, also when the class is
+ * added or removed while the page is open.
+ *
+ * .aero-motion-off (or .ae-motion-off), on <html> or on any container, calms everything inside it in exactly
+ * the same way whatever the OS setting is: a site's own switch (a developer toggle, a "full motion or reduced?"
+ * prompt). These rules are written once, below, under .aero-reduce-motion; the build adds the same rules for
+ * .aero-motion-off outside the media query.
  * ========================================================================= */
 
 @media (prefers-reduced-motion: reduce) {
@@ -49,6 +56,28 @@
   transition: none !important;
   translate: none !important;
  }
+ /* Lift keeps its shadow, with no movement and no transition. */
+ .aero-reduce-motion .aero-lift {
+  transition: none !important;
+  translate: none !important;
+  scale: none !important;
+  will-change: auto !important;
+ }
+ /* Signature: lines appear at once, loops stop, big movements become plain fades. */
+ .aero-reduce-motion :is(.aero-draw-outline, .aero-extrude, .aero-assemble) {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-echo::after {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-trace,
+ .aero-reduce-motion .aero-recondense {
+  animation: none !important;
+ }
+ .aero-reduce-motion .aero-mark::after { animation-name: aero-mark-calm !important; }
+ .aero-reduce-motion .aero-condense { animation-name: aero-condense-calm !important; }
+ .aero-reduce-motion .aero-assemble { animation-name: aero-assemble-calm !important; }
+ .aero-reduce-motion .aero-rebuild { animation-name: aero-rebuild-calm !important; }
  /* ::details-content on its own: a browser without it would drop a whole selector list. */
  .aero-reduce-motion details.aero-collapse::details-content {
   transition: none !important;

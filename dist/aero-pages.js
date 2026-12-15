@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — page transitions, for <head>. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — page transitions, for <head>. https://github.com/thinair-studios/aero (MIT) */
 /* Aero page transitions. Load it in <head> on every page, not deferred (it must run before the
  * page is first shown), or inline its text in a <script> there. (This file never closes a
  * script tag in its text, so it is safe to inline.)

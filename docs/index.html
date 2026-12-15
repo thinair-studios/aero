@@ -105,6 +105,16 @@ svg.draw { display: block; max-width: 100%; }
 #edge-msg { min-height: 1.6em; }
 footer { border-top: 1px solid var(--line); padding: 40px 0 60px; color: var(--muted); font-size: 0.9rem; }
 footer a { margin-right: 16px; }
+.sig { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 20px; }
+.sig .tile { display: flex; flex-direction: column; gap: 10px; }
+.sig .tile p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.sig .stage { min-height: 84px; display: flex; align-items: center; gap: 14px; padding: 18px 22px 10px 6px; }
+.sig .plate { display: inline-flex; align-items: center; justify-content: center; min-width: 110px; height: 38px; padding: 0 14px; font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--surface); border-radius: 6px; cursor: pointer; --aero-line-color: var(--accent); }
+.sig .plate.flat { border: 1px solid var(--line); }
+.sig .plate.edged { --aero-extrude-edge: var(--accent); --aero-extrude-color: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.lift-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--surface); border-radius: 6px; }
+.lift-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+.lift-tile { display: grid; place-items: center; height: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; }
 </style>
 </head>
 <body>
@@ -114,7 +124,7 @@ footer a { margin-right: 16px; }
   <div class="wrap">
     <a href="#entrances">Entrances</a><a href="#scroll">Scroll-linked</a><a href="#hover">Hover</a>
     <a href="#cursor">Cursor</a>
-    <a href="#exits">Exits</a><a href="#overlays">Overlays</a><a href="#attention">Attention</a><a href="#disclosure">Disclosure</a><a href="#text">Text</a><a href="#numbers">Numbers</a><a href="#layout">Layout</a><a href="#pages">Pages</a><a href="#edge">Edge</a>
+    <a href="#exits">Exits</a><a href="#overlays">Overlays</a><a href="#attention">Attention</a><a href="#signature">Signature</a><a href="#disclosure">Disclosure</a><a href="#text">Text</a><a href="#numbers">Numbers</a><a href="#layout">Layout</a><a href="#pages">Pages</a><a href="#edge">Edge</a>
     <a href="#prefixes">Prefixes</a><a href="#motion">Reduced motion</a>
   </div>
 </nav>
@@ -510,6 +520,50 @@ Aero.leave(el, { remove: true });  // plays the exit, then removes it</code></pr
   </div>
 </section>
 
+<section id="signature">
+  <div class="wrap">
+    <h2>Signature</h2>
+    <p>Thin lines and a quiet isometric edge, the look Cumulus is built on. Lines are a <code>::before</code> or <code>::after</code> on the element, so no wrapper is needed; <code>--aero-line-width</code> and <code>--aero-line-color</code> tune them all. Under <code>aero-reduce-motion</code> the loops stop and the big movements become plain fades.</p>
+    <div class="row"><button class="btn" id="sig-replay" type="button">Replay arrivals</button><span class="muted">Replays condense, assemble, mark and rebuild below.</span></div>
+    <div class="sig">
+      <div class="tile"><h3>aero-draw-outline</h3><div class="stage"><button class="plate flat aero-draw-outline" type="button">Hover me</button></div><p>An outline draws itself around the box on hover or focus, and undraws on leave.</p></div>
+      <div class="tile"><h3>aero-echo</h3><div class="stage"><button class="plate flat aero-echo" type="button">Focus me</button></div><p>A second line appears just outside the edge on keyboard focus.</p></div>
+      <div class="tile"><h3>aero-trace</h3><div class="stage"><div class="plate flat aero-trace" style="cursor: default">Busy</div></div><p>A dash chases around the outline, looping; use it for busy. <code>--aero-trace-length</code> sets its length.</p></div>
+      <div class="tile"><h3>aero-mark</h3><div class="stage"><span class="plate flat aero-mark sig-replay" id="sig-mark" style="cursor: default">42 loads</span></div><p>A changed value gets a line box that fades away; <code>Aero.replay(el)</code> plays it again.</p></div>
+      <div class="tile"><h3>aero-condense</h3><div class="stage"><span class="aero-condense sig-replay" id="sig-condense">Condenses into focus</span></div><p>Blur and opacity to sharp on arrival. <code>--aero-blur</code> sets the start.</p></div>
+      <div class="tile"><h3>aero-recondense</h3><div class="stage"><span id="sig-recondense">Value: <b id="sig-value">1</b></span><button class="btn" id="sig-bump" type="button">Change</button></div><p>The same blur, short, when content changes: add the class or call <code>Aero.replay(el)</code> after the change.</p></div>
+      <div class="tile"><h3>aero-extrude</h3><div class="stage"><button class="plate edged aero-extrude" type="button">Press me</button></div><p>A thin plate edge on a true 30 degree axis; it grows on hover and collapses on press. <code>--aero-extrude</code> sets the thickness, <code>--aero-extrude-color</code> and <code>--aero-extrude-edge</code> the colours.</p></div>
+      <div class="tile"><h3>aero-assemble</h3><div class="stage"><div class="plate edged aero-assemble sig-replay" id="sig-assemble" style="cursor: default">Panel</div></div><p>A panel slides into place, then its edge extrudes.</p></div>
+      <div class="tile"><h3>aero-rebuild</h3><div class="stage"><span class="plate edged aero-extrude aero-rebuild" id="sig-rebuild" style="cursor: default">Load 1</span><button class="btn" id="sig-rebuild-btn" type="button">Update</button></div><p>A changed value collapses and rebuilds with the new content: <code>Aero.rebuild(el, update)</code> runs <code>update</code> when it has collapsed.</p></div>
+    </div>
+    <h3 class="sub">Lift</h3>
+    <p><code>aero-lift</code>: on hover or keyboard focus an element rises about 2px and grows a hair, with a soft layered shadow that reads as height, like a tile coming closer. Only <code>translate</code>, <code>scale</code> and <code>box-shadow</code> change, so nothing around it moves. Use it on list rows instead of a grey hover bar, and on tile grids. Settings: <code>--aero-lift-distance</code> (2px), <code>--aero-lift-scale</code> (1.008), <code>--aero-lift-shadow</code>, <code>--aero-lift-duration</code> (160ms in, a little slower out). Under <code>aero-reduce-motion</code> it keeps the shadow and does not move.</p>
+    <div class="cols">
+      <div class="tile" style="padding: 8px">
+        <h3 style="padding: 12px 12px 4px">Rows</h3>
+        <div class="lift-row aero-lift"><span>Load 4821</span><span class="muted">Columbus, OH</span><span>$2,150</span></div>
+        <div class="lift-row aero-lift"><span>Load 4822</span><span class="muted">Dayton, OH</span><span>$1,780</span></div>
+        <div class="lift-row aero-lift" tabindex="0"><span>Load 4823</span><span class="muted">Erie, PA</span><span>$2,420</span></div>
+        <div class="lift-row aero-lift"><span>Load 4824</span><span class="muted">Akron, OH</span><span>$1,310</span></div>
+      </div>
+      <div class="tile">
+        <h3>Tiles</h3>
+        <div class="lift-grid"><a href="#signature" class="lift-tile aero-lift">One</a><a href="#signature" class="lift-tile aero-lift">Two</a><a href="#signature" class="lift-tile aero-lift">Three</a><a href="#signature" class="lift-tile aero-lift">Four</a><a href="#signature" class="lift-tile aero-lift">Five</a><a href="#signature" class="lift-tile aero-lift">Six</a></div>
+      </div>
+    </div>
+    <div class="snippet"><pre><code>&lt;button class="aero-draw-outline"&gt;Hover&lt;/button&gt;       &lt;!-- draws on hover / focus --&gt;
+&lt;div class="aero-echo" tabindex="0"&gt;...&lt;/div&gt;            &lt;!-- a second line on focus --&gt;
+&lt;div class="aero-trace"&gt;Busy&lt;/div&gt;                     &lt;!-- a dash circling, looping --&gt;
+&lt;span class="aero-mark"&gt;42&lt;/span&gt;                       &lt;!-- Aero.replay(el) after a change --&gt;
+&lt;p class="aero-condense"&gt;...&lt;/p&gt;                       &lt;!-- sharp on arrival; aero-recondense on change --&gt;
+&lt;button class="aero-extrude" style="--aero-extrude: 5px"&gt;Go&lt;/button&gt;
+&lt;div class="aero-assemble"&gt;...&lt;/div&gt;
+&lt;span class="aero-extrude aero-rebuild"&gt;...&lt;/span&gt;
+&lt;div class="row aero-lift"&gt;...&lt;/div&gt;                   &lt;!-- a row or tile that rises with a soft shadow --&gt;
+&lt;script&gt;Aero.rebuild(chip, () =&gt; { chip.textContent = "Load 2"; });&lt;/script&gt;</code></pre></div>
+  </div>
+</section>
+
 <section id="disclosure">
   <div class="wrap">
     <h2>Disclosure</h2>
@@ -653,6 +707,14 @@ Aero.swap(() =&gt; {
     </div>
     <p class="muted">The class only has an effect if your operating system is set to prefer reduced motion. Otherwise toggling it changes nothing.</p>
     <div class="snippet"><pre><code>&lt;html lang="en" class="aero-reduce-motion"&gt;</code></pre></div>
+    <h3 class="sub">Your own switch</h3>
+    <p><code>aero-motion-off</code> (or <code>ae-motion-off</code>) on <code>&lt;html&gt;</code> or any container calms everything inside in the same way, whatever the operating system says: for a developer toggle or a "full motion or reduced?" prompt. <code>aero.js</code> follows it live.</p>
+    <div class="row">
+      <button class="btn primary" id="mo" type="button" aria-pressed="false">Turn on aero-motion-off</button>
+      <span class="muted" id="mo-note">Off. Motion plays as usual.</span>
+    </div>
+    <div class="snippet"><pre><code>&lt;html lang="en" class="aero-motion-off"&gt;
+&lt;script&gt;document.documentElement.classList.toggle("aero-motion-off", visitorChoseReduced);&lt;/script&gt;</code></pre></div>
   </div>
 </section>
 </main>
@@ -715,6 +777,19 @@ wire("pop-btn", function () {
   Aero.replay(b);
 });
 
+wire("sig-replay", function () { document.querySelectorAll(".sig-replay").forEach(function (el) { Aero.replay(el); }); });
+var sigN = 1;
+wire("sig-bump", function () {
+  document.getElementById("sig-value").textContent = ++sigN;
+  var r = document.getElementById("sig-recondense");
+  r.classList.add("aero-recondense");
+  Aero.replay(r);
+});
+wire("sig-rebuild-btn", function () {
+  var c = document.getElementById("sig-rebuild");
+  Aero.rebuild(c, function () { c.textContent = "Load " + (++sigN); });
+});
+
 wire("flip-click", function () { this.classList.toggle("aero-flipped"); });
 wire("text-replay", function () { Aero.replay(document.getElementById("text")); });
 
@@ -734,6 +809,13 @@ wire("underline-next", function () {
 });
 wire("edge-btn", function () { document.getElementById("edge-msg").textContent = "This is where your way back goes."; });
 
+var mo = document.getElementById("mo");
+mo.addEventListener("click", function () {
+  var on = document.documentElement.classList.toggle("aero-motion-off");
+  mo.setAttribute("aria-pressed", on);
+  mo.textContent = on ? "Turn off aero-motion-off" : "Turn on aero-motion-off";
+  document.getElementById("mo-note").textContent = on ? "On. Everything is calm, whatever your OS says." : "Off. Motion plays as usual.";
+});
 var rm = document.getElementById("rm");
 rm.addEventListener("click", function () {
   var on = document.documentElement.classList.toggle("aero-reduce-motion");

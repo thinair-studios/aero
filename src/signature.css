@@ -1,0 +1,205 @@
+/* ============================================================================
+ * Aero — signature: line, condense and extrude motion
+ *
+ * Lines drawn around a box (a ::before or ::after on the element, so the element needs no
+ * wrapper; these share pseudo-elements, so don't put two on one element unless the table says so):
+ *   aero-draw-outline  an outline that draws itself clockwise around the box on hover or focus,
+ *                      and undraws on leave (::before).   --aero-draw-duration (0.55s)
+ *   aero-echo          a second line appearing just outside the edge on focus (::after). Use it
+ *                      on a wrapper, or on anything that takes :focus-visible / :focus-within.
+ *                      --aero-echo-gap (3px)  --aero-echo-duration (0.35s)
+ *   aero-trace         a dash chasing around the outline, looping; for "busy" (::before).
+ *                      --aero-trace-duration (1.3s)  --aero-trace-length (25%, of the full lap)
+ *   aero-mark          a changed value gets a line box that fades away (::after), plays when the
+ *                      class is added; Aero.replay(el) plays it again.
+ *                      --aero-mark-duration (1.6s)  --aero-mark-gap (2px)
+ *   Shared: --aero-line-width (1px)  --aero-line-color (currentColor). The lines follow the
+ *   element's border-radius. They are drawn with a conic mask, so the dash moves at an even
+ *   angle round the box, not an even speed (a wide box runs faster along its long sides).
+ *
+ * Condense: blur and opacity to sharp.
+ *   aero-condense      on arrival: from blurred and faint to sharp. --aero-condense-duration (0.7s)
+ *                      --aero-blur (12px)  --aero-condense-distance (8px)
+ *   aero-recondense    when content changes: a short blur and back. Add the class, or call
+ *                      Aero.replay(el) after changing the text. --aero-recondense-duration (0.6s)
+ *   (filter makes a stacking context; keep that in mind for fixed or sticky children.)
+ *
+ * Extrude: a thin isometric plate edge on a true 30 degree axis (a top face skewed 60 degrees, a
+ *   right face skewed 30). The plate is drawn outside the box, so leave room above and to the right.
+ *   aero-extrude       the edge grows on hover/focus and collapses on press; the box moves so the
+ *                      far corner stays where it was.
+ *                      --aero-extrude (4px)  --aero-extrude-hover (6px)  --aero-extrude-press (1px)
+ *                      --aero-extrude-color (the faces; a light tint of the text)
+ *                      --aero-extrude-edge (the lines; currentColor)  --aero-line-width (1px)
+ *                      --aero-extrude-duration (0.3s)
+ *   aero-assemble      a panel slides into place, then its edge extrudes; also gets the extrude
+ *                      look. --aero-assemble-duration (1s)  --aero-assemble-distance (14px)
+ *   aero-rebuild       a changed value collapses (the edge folds in, the content fades) and
+ *                      rebuilds. Pair it with aero-extrude. Plays when the class is added;
+ *                      Aero.rebuild(el, update) plays it again and runs update() at the collapsed
+ *                      moment, so the new content appears as it rebuilds.
+ *                      --aero-rebuild-duration (1s)
+ *
+ * Only transform, translate, scale, opacity and filter move; the extrude and line sizes are
+ * registered custom properties that the browser interpolates. Under .aero-reduce-motion (motion.css)
+ * big movements become plain fades and loops stop.
+ * ========================================================================= */
+
+@property --aero-outline-p { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --aero-trace-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --aero-extrude-t { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --aero-extrude-k { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+:is(.aero-draw-outline, .aero-echo, .aero-trace, .aero-mark) { position: relative; }
+
+/* The drawn and chasing lines: a border on ::before, shown only where a conic mask lets it through. */
+:is(.aero-draw-outline, .aero-trace)::before {
+ content: "";
+ position: absolute;
+ inset: 0;
+ box-sizing: border-box;
+ border: var(--aero-line-width, 1px) solid var(--aero-line-color, currentColor);
+ border-radius: inherit;
+ pointer-events: none;
+}
+
+/* Draw outline */
+.aero-draw-outline {
+ transition: --aero-outline-p var(--aero-draw-duration, 0.55s) var(--aero-draw-easing, cubic-bezier(0.16, 1, 0.3, 1)), var(--aero-hover-also, --aero-hover-none 0s);
+}
+.aero-draw-outline::before {
+ mask: conic-gradient(#000 var(--aero-outline-p), transparent var(--aero-outline-p));
+}
+.aero-draw-outline:is(:hover, :focus-visible) { --aero-outline-p: 360deg; }
+@media (hover: none) {
+ .aero-draw-outline:hover:not(:focus-visible) { --aero-outline-p: 0deg; }
+}
+
+/* Echo */
+.aero-echo::after {
+ content: "";
+ position: absolute;
+ inset: calc(var(--aero-echo-gap, 3px) * -1);
+ box-sizing: border-box;
+ border: var(--aero-line-width, 1px) solid var(--aero-line-color, currentColor);
+ border-radius: inherit;
+ pointer-events: none;
+ opacity: 0;
+ scale: 0.97;
+ transition: opacity var(--aero-echo-duration, 0.35s) ease 0.08s, scale var(--aero-echo-duration, 0.35s) cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+}
+.aero-echo:is(:focus-visible, :focus-within)::after { opacity: 1; scale: 1; }
+
+/* Trace */
+.aero-trace {
+ animation: aero-trace var(--aero-trace-duration, 1.3s) linear infinite;
+}
+.aero-trace::before {
+ mask: conic-gradient(from var(--aero-trace-a), #000 var(--aero-trace-length, 25%), transparent var(--aero-trace-length, 25%));
+}
+
+/* Mark */
+.aero-mark::after {
+ content: "";
+ position: absolute;
+ inset: calc(var(--aero-mark-gap, 2px) * -1);
+ box-sizing: border-box;
+ border: var(--aero-line-width, 1px) solid var(--aero-line-color, currentColor);
+ border-radius: inherit;
+ pointer-events: none;
+ opacity: 0;
+ animation: aero-mark var(--aero-mark-duration, 1.6s) ease both;
+}
+
+/* Condense */
+.aero-condense { animation: aero-condense var(--aero-condense-duration, 0.7s) var(--aero-condense-easing, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+.aero-recondense { animation: aero-recondense var(--aero-recondense-duration, 0.6s) ease both; }
+
+/* Extrude, assemble, rebuild */
+:is(.aero-extrude, .aero-assemble) {
+ --aero-extrude-t: var(--aero-extrude, 4px);
+ position: relative;
+ border: var(--aero-line-width, 1px) solid var(--aero-extrude-edge, currentColor);
+ transition: --aero-extrude-t var(--aero-extrude-duration, 0.3s) var(--aero-extrude-easing, cubic-bezier(0.16, 1, 0.3, 1)), translate var(--aero-extrude-duration, 0.3s) var(--aero-extrude-easing, cubic-bezier(0.16, 1, 0.3, 1)), var(--aero-hover-also, --aero-hover-none 0s);
+}
+:is(.aero-extrude, .aero-assemble)::before,
+:is(.aero-extrude, .aero-assemble)::after {
+ content: "";
+ position: absolute;
+ pointer-events: none;
+ box-sizing: content-box;
+ background: var(--aero-extrude-color, color-mix(in srgb, currentColor 14%, transparent));
+ border: var(--aero-line-width, 1px) solid var(--aero-extrude-edge, currentColor);
+ opacity: var(--aero-extrude-k);
+}
+/* Top face: half the depth tall, skewed 60 degrees; the right face: .866 of it wide, skewed 30. */
+:is(.aero-extrude, .aero-assemble)::before {
+ left: calc(var(--aero-line-width, 1px) * -1);
+ bottom: calc(100% + var(--aero-line-width, 1px));
+ width: 100%;
+ height: calc(var(--aero-extrude-t) * 0.5);
+ padding: 0 var(--aero-line-width, 1px);
+ border-bottom: 0;
+ transform-origin: 0 100%;
+ transform: skewX(-60deg);
+}
+:is(.aero-extrude, .aero-assemble)::after {
+ top: calc(var(--aero-line-width, 1px) * -1);
+ left: calc(100% + var(--aero-line-width, 1px));
+ width: calc(var(--aero-extrude-t) * 0.866);
+ height: 100%;
+ padding: var(--aero-line-width, 1px) 0;
+ border-left: 0;
+ transform-origin: 0 0;
+ transform: skewY(-30deg);
+}
+/* Hover or focus grows the edge, press collapses it. The box shifts by the change along the 30 degree axis. */
+:is(.aero-extrude, .aero-assemble):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+ --aero-extrude-t: var(--aero-extrude-hover, 6px);
+ translate: calc((var(--aero-extrude, 4px) - var(--aero-extrude-hover, 6px)) * 0.866) calc((var(--aero-extrude, 4px) - var(--aero-extrude-hover, 6px)) * -0.5);
+}
+:is(.aero-extrude, .aero-assemble):not(:disabled, [aria-disabled="true"]):active {
+ --aero-extrude-t: var(--aero-extrude-press, 1px);
+ translate: calc((var(--aero-extrude, 4px) - var(--aero-extrude-press, 1px)) * 0.866) calc((var(--aero-extrude, 4px) - var(--aero-extrude-press, 1px)) * -0.5);
+}
+@media (hover: none) {
+ :is(.aero-extrude, .aero-assemble):hover:not(:focus-visible, :active) {
+  --aero-extrude-t: var(--aero-extrude, 4px);
+  translate: none;
+ }
+}
+
+.aero-assemble { animation: aero-assemble var(--aero-assemble-duration, 1s) var(--aero-assemble-easing, cubic-bezier(0.16, 1, 0.3, 1)) backwards; }
+.aero-rebuild { animation: aero-rebuild var(--aero-rebuild-duration, 1s) var(--aero-rebuild-easing, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+
+@keyframes aero-trace { to { --aero-trace-a: 360deg; } }
+@keyframes aero-mark {
+ 0% { opacity: 0; scale: 0.96; }
+ 15% { opacity: 1; scale: 1; }
+ 65% { opacity: 1; scale: 1; }
+ 100% { opacity: 0; scale: 1; }
+}
+@keyframes aero-mark-calm { 0% { opacity: 0; } 15%, 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes aero-condense {
+ from { opacity: 0; filter: blur(var(--aero-blur, 12px)); translate: 0 var(--aero-condense-distance, 8px); scale: 0.985; }
+ to { opacity: 1; filter: blur(0px); translate: 0 0; scale: 1; }
+}
+@keyframes aero-condense-calm { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aero-recondense {
+ 0% { opacity: 1; filter: blur(0px); }
+ 30% { opacity: 0.7; filter: blur(calc(var(--aero-blur, 12px) * 0.45)); }
+ 100% { opacity: 1; filter: blur(0px); }
+}
+@keyframes aero-assemble {
+ 0% { opacity: 0; translate: 0 var(--aero-assemble-distance, 14px); --aero-extrude-t: 0px; --aero-extrude-k: 0; }
+ 45% { opacity: 1; translate: 0 0; --aero-extrude-t: 0px; --aero-extrude-k: 0; }
+ 100% { opacity: 1; translate: 0 0; --aero-extrude-t: var(--aero-extrude, 4px); --aero-extrude-k: 1; }
+}
+@keyframes aero-assemble-calm { from { opacity: 0; } to { opacity: 1; } }
+/* Collapsed between 36% and 44%; Aero.rebuild() runs its update() at 40%. */
+@keyframes aero-rebuild {
+ 0% { opacity: 1; translate: 0 0; --aero-extrude-t: var(--aero-extrude, 4px); --aero-extrude-k: 1; }
+ 36%, 44% { opacity: 0; translate: calc(var(--aero-extrude, 4px) * 0.866) calc(var(--aero-extrude, 4px) * -0.5); --aero-extrude-t: 0px; --aero-extrude-k: 0; }
+ 100% { opacity: 1; translate: 0 0; --aero-extrude-t: var(--aero-extrude, 4px); --aero-extrude-k: 1; }
+}
+@keyframes aero-rebuild-calm { 0%, 100% { opacity: 1; } 36%, 44% { opacity: 0; } }

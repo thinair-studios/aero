@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — attention. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — attention. https://github.com/thinair-studios/aero (MIT) */
 @layer aero {
 .aero-shake, .ae-shake { animation: aero-shake var(--aero-attention-duration, 0.5s) cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 .aero-pop, .ae-pop { animation: aero-pop var(--aero-attention-duration, 0.4s) cubic-bezier(0.34, 1.56, 0.64, 1) both; }

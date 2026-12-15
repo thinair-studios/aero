@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — runtime, as an ES module. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — runtime, as an ES module. https://github.com/thinair-studios/aero (MIT) */
 /* Aero runtime (no dependencies). Load it once per page: <script src="aero.js" defer></script>
  *
  *  1. In view: adds .aero-in (and .ae-in) to .aero-enter elements the first time they come into
@@ -24,13 +24,19 @@
  *
  *  Events (they bubble): "aero:in" when an entrance starts, "aero:done" when it ends.
  *  Elements added later are picked up automatically. Every class works with the ae- prefix too.
- *  With .aero-reduce-motion on <html> and the visitor preferring reduced motion, nothing moves.
+ *  With .aero-reduce-motion on <html> and the visitor preferring reduced motion, nothing moves. .aero-motion-off,
+ *  on <html> or on any container, does the same whatever the OS setting is (a site's own switch).
+ *  That is checked again when the class is added or removed, or the OS setting changes, while the
+ *  page is open: counters finish, waiting entrances show, scrubs and cursor effects stop driving.
  *
  *  window.Aero.refresh()   re-scan now (normally not needed)
  *  window.Aero.progress(el) a scrubbed element's position in its range, 0 to 1 (for debugging)
  *  window.Aero.replay(el)   play the entrances and once-effects in el again, from the start
  *  window.Aero.settle(el)   let the loops in el (aero-spin, -bounce…) finish the turn they're on, then stop
  *                           them (their class comes off); resolves when they've come to rest
+ *  window.Aero.rebuild(el, update)  play el's .aero-rebuild (the edge collapses and rebuilds); update(), if
+ *                           given, runs at the collapsed moment so the new content appears as it rebuilds;
+ *                           resolves with el when it ends
  *  window.Aero.leave(el, { remove })  play el's .aero-leave-* exit; resolves when it ends
  *  window.Aero.swap(update) change the layout inside update(); .aero-morph elements move to
  *                           their new places (a View Transition; elsewhere it just updates)
@@ -41,7 +47,10 @@
   const $ = (names) => names.flatMap((n) => [`.aero-${n}`, `.ae-${n}`]).join(", ");
   const has = (el, name) => el.classList.contains(`aero-${name}`) || el.classList.contains(`ae-${name}`);
   const mark = (el, name) => el.classList.add(`aero-${name}`, `ae-${name}`);
-  const still = () => has(root, "reduce-motion") && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Still when .aero-motion-off is on <html> or around el (whatever the OS says), or when .aero-reduce-motion is on
+  // <html> and the OS prefers reduced motion.
+  const OFF = $(["motion-off"]);
+  const still = (el) => has(root, "motion-off") || !!(el && el.closest(OFF)) || (has(root, "reduce-motion") && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const native = !!(window.CSS && CSS.supports("animation-timeline: view()"));
 
   // ---- 1. In view, numbers and repeats
@@ -90,14 +99,15 @@
     const v = getComputedStyle(el).getPropertyValue("--aero-duration").trim();
     return v ? parseFloat(v) * (v.endsWith("ms") ? 0.001 : 1) : fallback;
   };
+  const rafs = new WeakMap(); // .aero-count element -> its running frame
   const count = (el) => {
     const n = counts.get(el), ms = seconds(el, 1.4) * 1000, t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / ms);
-      if (k < 1) { write(el, n.to * (1 - Math.pow(1 - k, 3))); requestAnimationFrame(step); }
+      if (k < 1) { write(el, n.to * (1 - Math.pow(1 - k, 3))); rafs.set(el, requestAnimationFrame(step)); }
       else n.node.data = n.text; // end on the exact original text
     };
-    requestAnimationFrame(step);
+    rafs.set(el, requestAnimationFrame(step));
   };
 
   // ---- Text split: words, or letters kept inside their words; each piece plays the parent's variant.
@@ -278,7 +288,7 @@
     }
     const zone = parseFloat(edgePanel.style.getPropertyValue("--aero-edge-zone")) || edgeZone; // set inline by a script: read it live
     if (e.clientX >= zone && edgeWant === 0) return; // nowhere near it, and it's shut
-    if (still()) return;
+    if (still(edgePanel)) return;
     const over = e.target.closest && !e.target.closest($(["edge"])) && e.target.closest(CONTROL);
     const busy = over || e.buttons || document.querySelector("dialog[open]") || openPopover() || (window.getSelection && String(getSelection()));
     const onPanel = e.target.closest && e.target.closest($(["edge"]));
@@ -335,8 +345,8 @@
     for (const el of document.querySelectorAll($(["enter", "count"]))) {
       if (seen.has(el) || has(el, "in")) continue;
       seen.add(el);
-      const isCount = has(el, "count") && !still() && io && prime(el);
-      if (io && !still()) io.observe(el);
+      const isCount = has(el, "count") && !still(el) && io && prime(el);
+      if (io && !still(el)) io.observe(el);
       else if (has(el, "enter")) mark(el, "in");
       if (!isCount) counts.delete(el);
     }
@@ -391,6 +401,23 @@
     // No exit running (no .aero-leave-* class, or reduced motion): done at once; otherwise a safety net.
     const anim = el.getAnimations().find((a) => a.animationName && a.animationName.startsWith("aero-leave"));
     timer = setTimeout(done, anim ? anim.effect.getComputedTiming().endTime + 100 : 0);
+  });
+  // The collapsed moment in @keyframes aero-rebuild (signature.css).
+  const REBUILD_MID = 0.4;
+  const rebuild = (el, update) => new Promise((resolve) => {
+    const find = () => el.getAnimations().find((a) => /^aero-rebuild/.test(a.animationName || ""));
+    if (find()) { el.classList.remove("aero-rebuild", "ae-rebuild"); void el.offsetWidth; } // restart from the top with a fresh animation
+    mark(el, "rebuild");
+    const a = find(); // getAnimations() flushes style first
+    let called = false;
+    const run = () => { if (!called) { called = true; if (update) update(); } };
+    if (!a) { run(); resolve(el); return; }
+    const t = a.effect.getComputedTiming();
+    const at = (t.delay || 0) + t.duration * REBUILD_MID; // follow the animation's own clock, not a timer
+    const tick = () => { if (called) return; if (a.currentTime >= at) run(); else requestAnimationFrame(tick); };
+    tick();
+    const end = () => { run(); resolve(el); };
+    a.finished.then(end, end); // cancelled (the class came off, or it was rebuilt again): still update
   });
   const swap = (update, types) => {
     if (!document.startViewTransition || still()) { update(); return Promise.resolve(); }
@@ -469,7 +496,7 @@
       const done = Math.abs(target.x - now.x) < 5e-4 && Math.abs(target.y - now.y) < 5e-4 && Math.abs(target.a - now.a) < 5e-3;
       raf = done ? 0 : requestAnimationFrame(step);
     };
-    const go = () => { if (!raf && !still()) raf = requestAnimationFrame(step); };
+    const go = () => { if (!raf && !still(el)) raf = requestAnimationFrame(step); };
     const at = (e) => {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return false;
@@ -494,7 +521,7 @@
     watch();
     for (const el of document.querySelectorAll($(["cursor"]))) if (!tracked.has(el)) track(el);
     if (native || still()) return;
-    scrubs = [...document.querySelectorAll($(["scrub"]))];
+    scrubs = [...document.querySelectorAll($(["scrub"]))].filter((el) => !still(el));
     if (scrubs.length) { mark(root, "scrub-js"); queue(); }
   };
   let pending = false;
@@ -512,9 +539,44 @@
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
-  window.Aero = { refresh, progress, replay, settle, leave, swap };
+  
+  // ---- Reduced motion, live: when it switches on (.aero-reduce-motion or the OS setting, or .aero-motion-off on
+  // <html> or on a container), finish what is waiting or running inside; when it switches off on <html>, pick the
+  // page up again.
+  const calm = (scope) => {
+    for (const el of scope.querySelectorAll($(["enter", "count"]))) {
+      if (!still(el)) continue;
+      if (io) io.unobserve(el);
+      if (gone) gone.unobserve(el);
+      if (has(el, "enter")) mark(el, "in");
+      const n = counts.get(el);
+      if (n) { cancelAnimationFrame(rafs.get(el)); n.node.data = n.text; }
+    }
+  };
+  let wasStill = still();
+  const recheck = () => {
+    const now = still();
+    if (now === wasStill) return;
+    wasStill = now;
+    if (!now) { refresh(); return; }
+    scrubs = [];
+    edgeTo(0);
+    calm(document);
+  };
+  new MutationObserver(recheck).observe(root, { attributes: true, attributeFilter: ["class"] });
+  matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", recheck);
+  // .aero-motion-off added to a container while the page is open.
+  const offs = new WeakSet();
+  new MutationObserver((list) => {
+    for (const m of list) {
+      const t = m.target, on = t !== root && t.closest && t.matches(OFF);
+      if (on && !offs.has(t)) { offs.add(t); scrubs = scrubs.filter((el) => !still(el)); calm(t); }
+      else if (!on) offs.delete(t);
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"], subtree: true });
+  window.Aero = { refresh, progress, replay, settle, rebuild, leave, swap };
 })();
 
-const Aero = typeof window !== "undefined" ? window.Aero : { refresh() {}, progress() { return 0; }, replay() {}, settle() { return Promise.resolve([]); }, leave(el) { return Promise.resolve(el); }, swap(update) { update(); return Promise.resolve(); } };
-export const { refresh, progress, replay, settle, leave, swap } = Aero;
+const Aero = typeof window !== "undefined" ? window.Aero : { refresh() {}, progress() { return 0; }, replay() {}, settle() { return Promise.resolve([]); }, rebuild(el, update) { if (update) update(); return Promise.resolve(el); }, leave(el) { return Promise.resolve(el); }, swap(update) { update(); return Promise.resolve(); } };
+export const { refresh, progress, replay, settle, rebuild, leave, swap } = Aero;
 export default Aero;

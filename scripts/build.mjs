@@ -13,7 +13,7 @@ const read = (p) => readFileSync(root + p, "utf8");
 const pkg = JSON.parse(read("package.json"));
 
 // Order matters only for readability: rules don't depend on each other's position.
-const MODULES = ["core", "entrances", "exits", "overlays", "attention", "disclosure", "text", "scroll", "hover", "cursor", "arrival", "pages", "motion"];
+const MODULES = ["core", "entrances", "exits", "overlays", "attention", "signature", "disclosure", "text", "scroll", "hover", "cursor", "arrival", "pages", "motion"];
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -45,7 +45,16 @@ const minify = (css) => css
 
 const files = {};
 const built = {};
-for (const m of MODULES) built[m] = tidy(addShortPrefix(stripComments(read(`src/${m}.css`))));
+// motion.css is written once, as the reduced-motion rules under .aero-reduce-motion inside the media query. The
+// build adds the same rules for .aero-motion-off outside it, which calms motion whatever the OS setting is.
+const motionOff = (css) => {
+  const m = css.match(/^([\s\S]*?)(@media \(prefers-reduced-motion: reduce\) \{)([\s\S]*)\}\s*$/);
+  return m ? `${css}\n${m[3].replace(/\.aero-reduce-motion/g, ".aero-motion-off")}` : css;
+};
+for (const m of MODULES) {
+  const css = stripComments(read(`src/${m}.css`));
+  built[m] = tidy(addShortPrefix(m === "motion" ? motionOff(css) : css));
+}
 
 for (const m of MODULES) files[`dist/${m}.css`] = banner(m) + layer(built[m]);
 const all = MODULES.map((m) => built[m]).join("\n");
@@ -56,8 +65,8 @@ files["dist/legacy.css"] = banner("1.x class names, for code written before 2.0;
 const js = read("src/aero.js");
 files["dist/aero.js"] = banner("runtime") + js;
 files["dist/aero.mjs"] = banner("runtime, as an ES module") + js +
-  `\nconst Aero = typeof window !== "undefined" ? window.Aero : { refresh() {}, progress() { return 0; }, replay() {}, settle() { return Promise.resolve([]); }, leave(el) { return Promise.resolve(el); }, swap(update) { update(); return Promise.resolve(); } };\n` +
-  `export const { refresh, progress, replay, settle, leave, swap } = Aero;\nexport default Aero;\n`;
+  `\nconst Aero = typeof window !== "undefined" ? window.Aero : { refresh() {}, progress() { return 0; }, replay() {}, settle() { return Promise.resolve([]); }, rebuild(el, update) { if (update) update(); return Promise.resolve(el); }, leave(el) { return Promise.resolve(el); }, swap(update) { update(); return Promise.resolve(); } };\n` +
+  `export const { refresh, progress, replay, settle, rebuild, leave, swap } = Aero;\nexport default Aero;\n`;
 files["dist/aero-pages.js"] = banner("page transitions, for <head>") + read("src/pages.js");
 files["dist/aero.d.ts"] = `export interface AeroRuntime {
   /** Re-scan the page now. Normally not needed: new elements are picked up automatically. */
@@ -68,6 +77,8 @@ files["dist/aero.d.ts"] = `export interface AeroRuntime {
   replay(el: Element): void;
   /** Let the loops in el finish the turn they are on, then stop them (their class comes off). */
   settle(el: Element): Promise<unknown>;
+  /** Play el's .aero-rebuild: it collapses and rebuilds. update() runs at the collapsed moment, so the new content appears as it rebuilds. */
+  rebuild<T extends Element>(el: T, update?: () => void): Promise<T>;
   /** Play el's .aero-leave-* exit. Resolves with el when it ends; { remove: true } removes it then. */
   leave<T extends Element>(el: T, options?: { remove?: boolean }): Promise<T>;
   /** Change the layout inside update(); .aero-morph elements move to their new places. */
@@ -80,6 +91,7 @@ export declare const refresh: AeroRuntime["refresh"];
 export declare const progress: AeroRuntime["progress"];
 export declare const replay: AeroRuntime["replay"];
 export declare const settle: AeroRuntime["settle"];
+export declare const rebuild: AeroRuntime["rebuild"];
 export declare const leave: AeroRuntime["leave"];
 export declare const swap: AeroRuntime["swap"];
 declare const Aero: AeroRuntime;

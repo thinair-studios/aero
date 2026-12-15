@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — pages. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — pages. https://github.com/thinair-studios/aero (MIT) */
 @layer aero {
 html:active-view-transition-type(aero-sheet)::view-transition-old(root) {
  animation: none;

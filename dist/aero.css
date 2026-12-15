@@ -1,4 +1,4 @@
-/* Aero 2.2.0 — all modules. https://github.com/thinair-studios/aero (MIT) */
+/* Aero 2.3.0 — all modules. https://github.com/thinair-studios/aero (MIT) */
 @layer aero {
 .aero-fast, .ae-fast { --aero-duration: 0.4s; --aero-hover-duration: 0.25s; }
 .aero-slow, .ae-slow { --aero-duration: 1s; --aero-hover-duration: 0.7s; }
@@ -275,6 +275,145 @@
 @keyframes aero-marquee {
  to { transform: translateX(-50%); }
 }
+@property --aero-outline-p { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --aero-trace-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --aero-extrude-t { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --aero-extrude-k { syntax: "<number>"; inherits: true; initial-value: 1; }
+:is(.aero-draw-outline, .aero-echo, .aero-trace, .aero-mark), :is(.ae-draw-outline, .ae-echo, .ae-trace, .ae-mark) { position: relative; }
+:is(.aero-draw-outline, .aero-trace)::before, :is(.ae-draw-outline, .ae-trace)::before {
+ content: "";
+ position: absolute;
+ inset: 0;
+ box-sizing: border-box;
+ border: var(--aero-line-width, 1px) solid var(--aero-line-color, currentColor);
+ border-radius: inherit;
+ pointer-events: none;
+}
+.aero-draw-outline, .ae-draw-outline {
+ transition: --aero-outline-p var(--aero-draw-duration, 0.55s) var(--aero-draw-easing, cubic-bezier(0.16, 1, 0.3, 1)), var(--aero-hover-also, --aero-hover-none 0s);
+}
+.aero-draw-outline::before, .ae-draw-outline::before {
+ mask: conic-gradient(#000 var(--aero-outline-p), transparent var(--aero-outline-p));
+}
+.aero-draw-outline:is(:hover, :focus-visible), .ae-draw-outline:is(:hover, :focus-visible) { --aero-outline-p: 360deg; }
+@media (hover: none) {
+ .aero-draw-outline:hover:not(:focus-visible), .ae-draw-outline:hover:not(:focus-visible) { --aero-outline-p: 0deg; }
+}
+.aero-echo::after, .ae-echo::after {
+ content: "";
+ position: absolute;
+ inset: calc(var(--aero-echo-gap, 3px) * -1);
+ box-sizing: border-box;
+ border: var(--aero-line-width, 1px) solid var(--aero-line-color, currentColor);
+ border-radius: inherit;
+ pointer-events: none;
+ opacity: 0;
+ scale: 0.97;
+ transition: opacity var(--aero-echo-duration, 0.35s) ease 0.08s, scale var(--aero-echo-duration, 0.35s) cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+}
+.aero-echo:is(:focus-visible, :focus-within)::after, .ae-echo:is(:focus-visible, :focus-within)::after { opacity: 1; scale: 1; }
+.aero-trace, .ae-trace {
+ animation: aero-trace var(--aero-trace-duration, 1.3s) linear infinite;
+}
+.aero-trace::before, .ae-trace::before {
+ mask: conic-gradient(from var(--aero-trace-a), #000 var(--aero-trace-length, 25%), transparent var(--aero-trace-length, 25%));
+}
+.aero-mark::after, .ae-mark::after {
+ content: "";
+ position: absolute;
+ inset: calc(var(--aero-mark-gap, 2px) * -1);
+ box-sizing: border-box;
+ border: var(--aero-line-width, 1px) solid var(--aero-line-color, currentColor);
+ border-radius: inherit;
+ pointer-events: none;
+ opacity: 0;
+ animation: aero-mark var(--aero-mark-duration, 1.6s) ease both;
+}
+.aero-condense, .ae-condense { animation: aero-condense var(--aero-condense-duration, 0.7s) var(--aero-condense-easing, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+.aero-recondense, .ae-recondense { animation: aero-recondense var(--aero-recondense-duration, 0.6s) ease both; }
+:is(.aero-extrude, .aero-assemble), :is(.ae-extrude, .ae-assemble) {
+ --aero-extrude-t: var(--aero-extrude, 4px);
+ position: relative;
+ border: var(--aero-line-width, 1px) solid var(--aero-extrude-edge, currentColor);
+ transition: --aero-extrude-t var(--aero-extrude-duration, 0.3s) var(--aero-extrude-easing, cubic-bezier(0.16, 1, 0.3, 1)), translate var(--aero-extrude-duration, 0.3s) var(--aero-extrude-easing, cubic-bezier(0.16, 1, 0.3, 1)), var(--aero-hover-also, --aero-hover-none 0s);
+}
+:is(.aero-extrude, .aero-assemble)::before,
+:is(.aero-extrude, .aero-assemble)::after, :is(.ae-extrude, .ae-assemble)::before,
+:is(.ae-extrude, .ae-assemble)::after {
+ content: "";
+ position: absolute;
+ pointer-events: none;
+ box-sizing: content-box;
+ background: var(--aero-extrude-color, color-mix(in srgb, currentColor 14%, transparent));
+ border: var(--aero-line-width, 1px) solid var(--aero-extrude-edge, currentColor);
+ opacity: var(--aero-extrude-k);
+}
+:is(.aero-extrude, .aero-assemble)::before, :is(.ae-extrude, .ae-assemble)::before {
+ left: calc(var(--aero-line-width, 1px) * -1);
+ bottom: calc(100% + var(--aero-line-width, 1px));
+ width: 100%;
+ height: calc(var(--aero-extrude-t) * 0.5);
+ padding: 0 var(--aero-line-width, 1px);
+ border-bottom: 0;
+ transform-origin: 0 100%;
+ transform: skewX(-60deg);
+}
+:is(.aero-extrude, .aero-assemble)::after, :is(.ae-extrude, .ae-assemble)::after {
+ top: calc(var(--aero-line-width, 1px) * -1);
+ left: calc(100% + var(--aero-line-width, 1px));
+ width: calc(var(--aero-extrude-t) * 0.866);
+ height: 100%;
+ padding: var(--aero-line-width, 1px) 0;
+ border-left: 0;
+ transform-origin: 0 0;
+ transform: skewY(-30deg);
+}
+:is(.aero-extrude, .aero-assemble):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible), :is(.ae-extrude, .ae-assemble):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+ --aero-extrude-t: var(--aero-extrude-hover, 6px);
+ translate: calc((var(--aero-extrude, 4px) - var(--aero-extrude-hover, 6px)) * 0.866) calc((var(--aero-extrude, 4px) - var(--aero-extrude-hover, 6px)) * -0.5);
+}
+:is(.aero-extrude, .aero-assemble):not(:disabled, [aria-disabled="true"]):active, :is(.ae-extrude, .ae-assemble):not(:disabled, [aria-disabled="true"]):active {
+ --aero-extrude-t: var(--aero-extrude-press, 1px);
+ translate: calc((var(--aero-extrude, 4px) - var(--aero-extrude-press, 1px)) * 0.866) calc((var(--aero-extrude, 4px) - var(--aero-extrude-press, 1px)) * -0.5);
+}
+@media (hover: none) {
+ :is(.aero-extrude, .aero-assemble):hover:not(:focus-visible, :active), :is(.ae-extrude, .ae-assemble):hover:not(:focus-visible, :active) {
+  --aero-extrude-t: var(--aero-extrude, 4px);
+  translate: none;
+ }
+}
+.aero-assemble, .ae-assemble { animation: aero-assemble var(--aero-assemble-duration, 1s) var(--aero-assemble-easing, cubic-bezier(0.16, 1, 0.3, 1)) backwards; }
+.aero-rebuild, .ae-rebuild { animation: aero-rebuild var(--aero-rebuild-duration, 1s) var(--aero-rebuild-easing, cubic-bezier(0.16, 1, 0.3, 1)) both; }
+@keyframes aero-trace { to { --aero-trace-a: 360deg; } }
+@keyframes aero-mark {
+ 0% { opacity: 0; scale: 0.96; }
+ 15% { opacity: 1; scale: 1; }
+ 65% { opacity: 1; scale: 1; }
+ 100% { opacity: 0; scale: 1; }
+}
+@keyframes aero-mark-calm { 0% { opacity: 0; } 15%, 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes aero-condense {
+ from { opacity: 0; filter: blur(var(--aero-blur, 12px)); translate: 0 var(--aero-condense-distance, 8px); scale: 0.985; }
+ to { opacity: 1; filter: blur(0px); translate: 0 0; scale: 1; }
+}
+@keyframes aero-condense-calm { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aero-recondense {
+ 0% { opacity: 1; filter: blur(0px); }
+ 30% { opacity: 0.7; filter: blur(calc(var(--aero-blur, 12px) * 0.45)); }
+ 100% { opacity: 1; filter: blur(0px); }
+}
+@keyframes aero-assemble {
+ 0% { opacity: 0; translate: 0 var(--aero-assemble-distance, 14px); --aero-extrude-t: 0px; --aero-extrude-k: 0; }
+ 45% { opacity: 1; translate: 0 0; --aero-extrude-t: 0px; --aero-extrude-k: 0; }
+ 100% { opacity: 1; translate: 0 0; --aero-extrude-t: var(--aero-extrude, 4px); --aero-extrude-k: 1; }
+}
+@keyframes aero-assemble-calm { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aero-rebuild {
+ 0% { opacity: 1; translate: 0 0; --aero-extrude-t: var(--aero-extrude, 4px); --aero-extrude-k: 1; }
+ 36%, 44% { opacity: 0; translate: calc(var(--aero-extrude, 4px) * 0.866) calc(var(--aero-extrude, 4px) * -0.5); --aero-extrude-t: 0px; --aero-extrude-k: 0; }
+ 100% { opacity: 1; translate: 0 0; --aero-extrude-t: var(--aero-extrude, 4px); --aero-extrude-k: 1; }
+}
+@keyframes aero-rebuild-calm { 0%, 100% { opacity: 1; } 36%, 44% { opacity: 0; } }
 .aero-collapse, .ae-collapse { interpolate-size: allow-keywords; }
 details.aero-collapse::details-content, details.ae-collapse::details-content {
  block-size: 0;
@@ -499,6 +638,32 @@ details.aero-collapse[open] > summary .aero-collapse-icon, details.ae-collapse[o
 }
 .aero-hover-group:is(:hover, :focus-visible) .aero-hover-reveal, .ae-hover-group:is(:hover, :focus-visible) .ae-hover-reveal { scale: 1; }
 @media (hover: none) { .aero-hover-group:hover:not(:focus-visible) .aero-hover-reveal, .ae-hover-group:hover:not(:focus-visible) .ae-hover-reveal { scale: 0; } }
+.aero-lift, .ae-lift {
+ transition:
+  translate calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  scale calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  box-shadow calc(var(--aero-lift-duration, 160ms) * 1.4) var(--aero-lift-easing, cubic-bezier(0.3, 0, 0.2, 1)),
+  var(--aero-hover-also, --aero-hover-none 0s);
+}
+.aero-lift:is(:hover, :focus-visible, :has(:focus-visible)), .ae-lift:is(:hover, :focus-visible, :has(:focus-visible)) {
+ position: relative;
+ z-index: 1;
+ translate: 0 calc(var(--aero-lift-distance, 2px) * -1);
+ scale: var(--aero-lift-scale, 1.008);
+ box-shadow: var(--aero-lift-shadow, 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 8px rgb(0 0 0 / 0.07), 0 12px 24px rgb(0 0 0 / 0.07));
+ will-change: translate, scale;
+ transition-duration: var(--aero-lift-duration, 160ms);
+ transition-timing-function: var(--aero-lift-easing-in, cubic-bezier(0.2, 0, 0, 1));
+}
+@media (hover: none) {
+ .aero-lift:hover:not(:focus-visible, :has(:focus-visible)), .ae-lift:hover:not(:focus-visible, :has(:focus-visible)) {
+  position: static;
+  translate: none;
+  scale: none;
+  box-shadow: none;
+  will-change: auto;
+ }
+}
 .aero-tilt, .ae-tilt {
  transform-style: preserve-3d;
  transform:
@@ -686,8 +851,95 @@ html:active-view-transition-type(aero-reveal, aero-reveal-back)::view-transition
   transition: none !important;
   translate: none !important;
  }
+ .aero-reduce-motion .aero-lift, .ae-reduce-motion .ae-lift {
+  transition: none !important;
+  translate: none !important;
+  scale: none !important;
+  will-change: auto !important;
+ }
+ .aero-reduce-motion :is(.aero-draw-outline, .aero-extrude, .aero-assemble), .ae-reduce-motion :is(.ae-draw-outline, .ae-extrude, .ae-assemble) {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-echo::after, .ae-reduce-motion .ae-echo::after {
+  transition: none !important;
+ }
+ .aero-reduce-motion .aero-trace,
+ .aero-reduce-motion .aero-recondense, .ae-reduce-motion .ae-trace,
+ .ae-reduce-motion .ae-recondense {
+  animation: none !important;
+ }
+ .aero-reduce-motion .aero-mark::after, .ae-reduce-motion .ae-mark::after { animation-name: aero-mark-calm !important; }
+ .aero-reduce-motion .aero-condense, .ae-reduce-motion .ae-condense { animation-name: aero-condense-calm !important; }
+ .aero-reduce-motion .aero-assemble, .ae-reduce-motion .ae-assemble { animation-name: aero-assemble-calm !important; }
+ .aero-reduce-motion .aero-rebuild, .ae-reduce-motion .ae-rebuild { animation-name: aero-rebuild-calm !important; }
  .aero-reduce-motion details.aero-collapse::details-content, .ae-reduce-motion details.ae-collapse::details-content {
   transition: none !important;
  }
 }
+ .aero-motion-off :is(.aero-enter, .aero-scrub, .aero-shake, .aero-pop, .aero-spin, .aero-pulse, .aero-ping, .aero-bounce, .aero-float, .aero-marquee > :first-child),
+ .aero-motion-off .aero-shimmer::after,
+ .aero-motion-off.aero-arrive main, .ae-motion-off :is(.ae-enter, .ae-scrub, .ae-shake, .ae-pop, .ae-spin, .ae-pulse, .ae-ping, .ae-bounce, .ae-float, .ae-marquee > :first-child),
+ .ae-motion-off .ae-shimmer::after,
+ .ae-motion-off.ae-arrive main {
+  animation: none !important;
+ }
+ .aero-motion-off :is(.aero-dialog, .aero-drawer, .aero-drawer-left, .aero-drawer-bottom, .aero-popover),
+ .aero-motion-off :is(.aero-dialog, .aero-drawer, .aero-drawer-left, .aero-drawer-bottom, .aero-popover)::backdrop, .ae-motion-off :is(.ae-dialog, .ae-drawer, .ae-drawer-left, .ae-drawer-bottom, .ae-popover),
+ .ae-motion-off :is(.ae-dialog, .ae-drawer, .ae-drawer-left, .ae-drawer-bottom, .ae-popover)::backdrop {
+  transition-duration: 0s !important;
+ }
+ .aero-motion-off .aero-hover-reveal, .ae-motion-off .ae-hover-reveal {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-hover-wave .aero-piece, .ae-motion-off .ae-hover-wave .ae-piece {
+  animation: none !important;
+ }
+ .aero-motion-off .aero-hover-appear,
+ .aero-motion-off .aero-collapse-icon, .ae-motion-off .ae-hover-appear,
+ .ae-motion-off .ae-collapse-icon {
+  transition-duration: 0s !important;
+ }
+ .aero-motion-off .aero-out, .ae-motion-off .ae-out {
+  animation-duration: 0.01ms !important;
+ }
+ .aero-motion-off .aero-enter, .ae-motion-off .ae-enter {
+  opacity: 1 !important;
+ }
+ .aero-motion-off :is(.aero-hover-lift, .aero-hover-scale, .aero-hover-rise, .aero-hover-nudge, .aero-hover-shift, .aero-tilt, .aero-parallax), .ae-motion-off :is(.ae-hover-lift, .ae-hover-scale, .ae-hover-rise, .ae-hover-nudge, .ae-hover-shift, .ae-tilt, .ae-parallax) {
+  transition: none !important;
+  transform: none !important;
+ }
+ .aero-motion-off .aero-flip > *,
+ .aero-motion-off .aero-underline::after, .ae-motion-off .ae-flip > *,
+ .ae-motion-off .ae-underline::after {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-magnetic, .ae-motion-off .ae-magnetic {
+  transition: none !important;
+  translate: none !important;
+ }
+ .aero-motion-off .aero-lift, .ae-motion-off .ae-lift {
+  transition: none !important;
+  translate: none !important;
+  scale: none !important;
+  will-change: auto !important;
+ }
+ .aero-motion-off :is(.aero-draw-outline, .aero-extrude, .aero-assemble), .ae-motion-off :is(.ae-draw-outline, .ae-extrude, .ae-assemble) {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-echo::after, .ae-motion-off .ae-echo::after {
+  transition: none !important;
+ }
+ .aero-motion-off .aero-trace,
+ .aero-motion-off .aero-recondense, .ae-motion-off .ae-trace,
+ .ae-motion-off .ae-recondense {
+  animation: none !important;
+ }
+ .aero-motion-off .aero-mark::after, .ae-motion-off .ae-mark::after { animation-name: aero-mark-calm !important; }
+ .aero-motion-off .aero-condense, .ae-motion-off .ae-condense { animation-name: aero-condense-calm !important; }
+ .aero-motion-off .aero-assemble, .ae-motion-off .ae-assemble { animation-name: aero-assemble-calm !important; }
+ .aero-motion-off .aero-rebuild, .ae-motion-off .ae-rebuild { animation-name: aero-rebuild-calm !important; }
+ .aero-motion-off details.aero-collapse::details-content, .ae-motion-off details.ae-collapse::details-content {
+  transition: none !important;
+ }
 }
